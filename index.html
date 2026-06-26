@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f1117">
+<title>Weaving — R&D Platform</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg0:#0f1117;--bg1:#181c26;--bg2:#1f2535;--border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.18);--text1:#e8ecf5;--text2:#9aa3b8;--text3:#5c6680;--accent:#6366D9;--font:-apple-system,'Segoe UI',system-ui,sans-serif}
+html,body{height:100%}
+body{font-family:var(--font);background:radial-gradient(1200px 800px at 50% -10%,rgba(99,102,217,0.12),transparent),var(--bg0);color:var(--text1);min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+.card{width:100%;max-width:540px;background:var(--bg1);border:1px solid var(--border);border-radius:20px;padding:40px 32px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.4)}
+.icon{width:84px;height:84px;border-radius:22px;background:rgba(99,102,217,0.15);border:1px solid rgba(99,102,217,0.3);display:flex;align-items:center;justify-content:center;font-size:42px;margin:0 auto 22px}
+h1{font-size:26px;font-weight:700;letter-spacing:-0.02em;margin-bottom:8px}
+h1 .rd{color:var(--accent)}
+.sub{font-size:14px;color:var(--text2);line-height:1.6;margin-bottom:14px;max-width:420px;margin-left:auto;margin-right:auto}
+.reco{display:inline-block;font-size:11px;color:var(--accent);background:rgba(99,102,217,0.12);border:1px solid rgba(99,102,217,0.3);border-radius:20px;padding:4px 12px;margin-bottom:26px;font-weight:600;min-height:0;opacity:0;transition:opacity .3s}
+.reco.show{opacity:1}
+.btns{display:flex;flex-direction:column;gap:12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px 20px;border-radius:14px;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;transition:transform .12s,box-shadow .12s,border-color .12s;border:1px solid var(--border2)}
+.btn:active{transform:scale(0.98)}
+.btn.desktop{background:var(--accent);color:#fff;box-shadow:0 6px 24px rgba(99,102,217,0.35)}
+.btn.desktop:hover{box-shadow:0 8px 30px rgba(99,102,217,0.5)}
+.btn.mobile{background:var(--bg2);color:var(--text1)}
+.btn.mobile:hover{border-color:var(--accent);color:var(--accent)}
+.btn .tag{font-size:11px;font-weight:500;opacity:0.8;margin-left:4px}
+.btn.recommended{position:relative}
+.btn.recommended::after{content:'Recommended for your device';position:absolute;top:-9px;right:14px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;background:var(--accent);color:#fff;padding:2px 8px;border-radius:10px}
+.foot{margin-top:24px;font-size:11px;color:var(--text3);line-height:1.6}
+@media (max-width:480px){.card{padding:32px 22px}h1{font-size:22px}}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="icon">&#129526;</div>
+  <h1>Weaving <span class="rd">R&D</span></h1>
+  <p class="sub">Woven R&amp;D — weave drafts, threading, the loom cycle &amp; defect analysis</p>
+  <div class="reco" id="reco"></div>
+  <div class="btns">
+    <a class="btn desktop" id="btn-desktop" href="Weaving.html">&#128421; Desktop version <span class="tag">full workspace</span></a>
+    <a class="btn mobile" id="btn-mobile" href="Weaving_Mobile.html">&#128241; Mobile version <span class="tag">touch-optimized</span></a>
+  </div>
+  <p class="foot">Choose the version that fits your screen. Both have the full simulation engine, risk analysis, 3D visualization, AI analysis, and PDF export.</p>
+</main>
+<script>
+(function(){
+  var isPhone = /Android|iPhone|iPod|Windows Phone|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (window.matchMedia && window.matchMedia('(max-width: 768px) and (pointer: coarse)').matches);
+  var reco = document.getElementById('reco');
+  if (isPhone) {
+    document.getElementById('btn-mobile').classList.add('recommended');
+    reco.textContent = 'Looks like you are on a phone — the mobile version is recommended.';
+  } else {
+    document.getElementById('btn-desktop').classList.add('recommended');
+    reco.textContent = 'On a computer? The desktop version gives you the full workspace.';
+  }
+  reco.classList.add('show');
+})();
+</script>
+</body>
+</html>

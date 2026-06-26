@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f1117">
+<title>Weaving R&D</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg0:#0f1117;--bg1:#181c26;--bg2:#1f2535;--bg3:#252d3d;--bg4:#2e3850;
+  --border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.18);
+  --text1:#e8ecf5;--text2:#9aa3b8;--text3:#5c6680;
+  --indigo:#6366D9;--warp:#7F77DD;--weft:#D85A30;--green:#1D9E75;--pink:#D4537E;--gold:#C9A03B;
+  --amber:#EF9F27;--red:#E24B4A;--lime:#639922;--blue:#378ADD;
+  --indigo-bg:rgba(99,102,217,0.18);--warp-bg:rgba(127,119,221,0.18);
+  --weft-bg:rgba(216,90,48,0.18);--red-bg:rgba(226,75,74,0.18);
+  --amber-bg:rgba(239,159,39,0.18);--lime-bg:rgba(99,153,34,0.18);--blue-bg:rgba(55,138,221,0.18);--green-bg:rgba(29,158,117,0.18);
+  --nav-h:64px;--header-h:52px;
+  --font:-apple-system,'Segoe UI',system-ui,sans-serif;--font-mono:'Cascadia Code','Fira Code',monospace;
+  --radius:10px;--radius-lg:14px;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--text1);font-family:var(--font);font-size:14px}
+#app{display:flex;flex-direction:column;height:100%;position:relative}
+#header{height:var(--header-h);display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:var(--bg1);border-bottom:1px solid var(--border);flex-shrink:0;z-index:10}
+#header .logo{font-size:15px;font-weight:700;letter-spacing:-.02em}
+#header .logo span{color:var(--indigo)}
+#header-actions{display:flex;gap:8px;align-items:center}
+.hbtn{font-size:11px;padding:6px 11px;border:1px solid var(--border2);border-radius:20px;background:transparent;color:var(--text2);cursor:pointer;white-space:nowrap}
+.hbtn.accent{background:var(--indigo-bg);border-color:var(--indigo);color:var(--indigo);font-weight:600}
+#content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--nav-h) + 8px)}
+#content::-webkit-scrollbar{display:none}
+#nav{position:fixed;bottom:0;left:0;right:0;height:var(--nav-h);background:var(--bg1);border-top:1px solid var(--border);display:flex;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+#nav-scroll{display:flex;flex:1;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#nav-scroll::-webkit-scrollbar{display:none}
+.nav-item{flex:1;min-width:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;color:var(--text3);transition:color .15s;padding:4px 2px;border:none;background:transparent;font-family:var(--font)}
+.nav-item.on{color:var(--indigo)}
+.nav-item .ni{font-size:19px;line-height:1}
+.nav-item .nl{font-size:9px;font-weight:500;white-space:nowrap}
+.panel{padding:12px 14px}
+.section{margin-bottom:20px}
+.section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.section-sub{font-size:11px;color:var(--text2);margin-bottom:12px;line-height:1.5}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;margin-bottom:10px}
+.card-title{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:10px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px}
+.stat-card .n{font-size:21px;font-weight:700;line-height:1.1}
+.stat-card .l{font-size:10px;color:var(--text2);margin-top:3px}
+.field{margin-bottom:14px}
+.field label{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text2);margin-bottom:5px}
+.field label .val{font-weight:700;color:var(--text1);font-size:13px}
+.field input[type=range]{width:100%;height:36px;accent-color:var(--indigo);cursor:pointer}
+.field select,.field input[type=number]{width:100%;font-size:14px;padding:10px 12px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg3);color:var(--text1);-webkit-appearance:none}
+.field select:focus,.field input:focus{border-color:var(--indigo);outline:none}
+.den-label{font-size:10px;color:var(--text3);margin-bottom:4px}
+.risk-item{margin-bottom:12px}
+.risk-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:12px}
+.risk-track{height:8px;border-radius:4px;background:var(--bg3);overflow:hidden}
+.risk-fill{height:100%;border-radius:4px;transition:width .4s ease}
+.badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:5px;border:1px solid}
+.badge-ok{background:var(--lime-bg);color:#8bca3d;border-color:var(--lime)}
+.badge-warn{background:var(--amber-bg);color:var(--amber);border-color:var(--amber)}
+.badge-danger{background:var(--red-bg);color:var(--red);border-color:var(--red)}
+.badge-indigo{background:var(--indigo-bg);color:var(--indigo);border-color:var(--indigo)}
+.alert{padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.6;margin-bottom:8px;border-left:3px solid}
+.alert-danger{background:var(--red-bg);color:#f5a5a5;border-color:var(--red)}
+.alert-warn{background:var(--amber-bg);color:var(--amber);border-color:var(--amber)}
+.alert-ok{background:var(--lime-bg);color:#8bca3d;border-color:var(--lime)}
+.alert-info{background:var(--blue-bg);color:#89bfee;border-color:var(--blue)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 18px;font-size:13px;font-weight:600;border:1px solid var(--border2);border-radius:22px;background:var(--bg3);color:var(--text1);cursor:pointer;min-height:44px}
+.btn:active{opacity:.7}
+.btn.primary{background:var(--indigo-bg);border-color:var(--indigo);color:var(--indigo)}
+.btn.success{background:var(--lime-bg);border-color:var(--lime);color:#8bca3d}
+.btn.full{width:100%}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+canvas.main-canvas{display:block;width:100%;border-radius:var(--radius-lg);border:1px solid var(--border);background:#0a0e1a;touch-action:none}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text2)}
+.legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.legend-line{width:16px;height:3px;border-radius:2px;flex-shrink:0}
+.lib-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lib-card{border:1px solid var(--border);border-radius:var(--radius-lg);padding:10px;background:var(--bg2)}
+.lib-card.selected{border-color:var(--indigo);border-width:2px}
+.lib-card canvas{width:100%;height:80px;border-radius:8px;border:none;display:block}
+.lib-card-name{font-size:11px;font-weight:600;margin-top:6px}
+.lib-card-sub{font-size:10px;color:var(--text2);margin-top:2px}
+.lib-card-badges{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.lib-card-btns{display:flex;gap:5px;margin-top:8px}
+.lib-card-btns button{flex:1;font-size:10px;padding:7px 4px;border:1px solid var(--border2);border-radius:8px;background:var(--bg3);color:var(--text2);cursor:pointer;min-height:36px}
+.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cmp-card{border:1px solid var(--border);border-radius:var(--radius);padding:10px;background:var(--bg2)}
+.cmp-card h4{font-size:12px;font-weight:600;margin-bottom:8px}
+.cmp-table{width:100%;font-size:10px;border-collapse:collapse}
+.cmp-table td{padding:3px 0}
+.cmp-table td:last-child{text-align:right;font-weight:600}
+.better{color:var(--lime)!important}.worse{color:var(--red)!important}
+.viz3d-wrap{position:relative;border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--border)}
+.viz3d-hud{position:absolute;top:8px;left:8px;background:rgba(10,14,26,.82);color:var(--text1);font-size:10px;padding:7px 10px;border-radius:8px;line-height:1.7;pointer-events:none;border:1px solid var(--border);max-width:62vw}
+.viz3d-hud strong{color:var(--indigo)}
+.viz3d-hint{position:absolute;bottom:8px;right:8px;background:rgba(10,14,26,.7);color:var(--text3);font-size:9px;padding:4px 8px;border-radius:6px;pointer-events:none}
+.viz3d-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0 4px}
+.viz3d-controls label{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:5px}
+.viz3d-controls input[type=range]{width:74px;accent-color:var(--indigo)}
+.viz3d-controls input[type=checkbox]{accent-color:var(--indigo);width:18px;height:18px}
+.ai-messages{display:flex;flex-direction:column;gap:10px;padding-bottom:8px}
+.ai-msg{padding:11px 14px;border-radius:14px;font-size:13px;line-height:1.65;max-width:88%}
+.ai-msg.user{background:var(--indigo-bg);border:1px solid rgba(99,102,217,0.35);color:#c0c2f0;align-self:flex-end}
+.ai-msg.assistant{background:var(--bg2);border:1px solid var(--border);color:var(--text1);align-self:flex-start}
+.ai-input-wrap{position:sticky;bottom:0;padding:10px 0 0;background:var(--bg0)}
+.ai-input-row{display:flex;gap:8px}
+.ai-input-row input{flex:1;font-size:14px;padding:11px 14px;border:1px solid var(--border2);border-radius:22px;background:var(--bg2);color:var(--text1);outline:none;min-height:44px}
+.ai-input-row input:focus{border-color:var(--indigo)}
+.ai-send{min-width:44px;min-height:44px;border-radius:22px;border:none;background:var(--indigo);color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.ai-sug-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.ai-sug-row::-webkit-scrollbar{display:none}
+.ai-sug{font-size:11px;padding:7px 12px;border:1px solid var(--border2);border-radius:20px;background:var(--bg3);color:var(--text2);white-space:nowrap;cursor:pointer;min-height:36px;display:flex;align-items:center}
+.exp-preview{background:#fff;color:#111;border-radius:var(--radius-lg);padding:20px;font-family:Georgia,serif;font-size:11px}
+.exp-preview h1{font-size:16px;font-weight:bold;margin-bottom:4px}
+.exp-preview h2{font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid #ddd;padding-bottom:3px;margin:12px 0 6px;color:#555}
+.exp-table{width:100%;border-collapse:collapse;font-size:10px}
+.exp-table td{padding:2px 0}
+.exp-table td:last-child{text-align:right;font-weight:bold}
+.preset-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.preset-chips::-webkit-scrollbar{display:none}
+.chip{font-size:11px;padding:7px 14px;border-radius:20px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);white-space:nowrap;cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:500}
+.empty{text-align:center;padding:40px 20px;color:var(--text3)}
+.empty .ei{font-size:40px;margin-bottom:10px}
+.empty p{font-size:13px;color:var(--text2);margin-top:6px}
+.chart-wrap{position:relative;height:200px;margin-top:12px}
+.stress-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;width:120px}
+.stress-seg{flex:1}
+.ideal-diff-table{width:100%;border-collapse:collapse;font-size:12px}
+.ideal-diff-table td{padding:5px 0}
+.ideal-diff-table td:last-child{text-align:right;font-weight:700}
+#sheet-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:30;display:none;opacity:0;transition:opacity .2s}
+#sheet-overlay.open{display:block;opacity:1}
+#sheet{position:fixed;bottom:0;left:0;right:0;z-index:31;background:var(--bg1);border-radius:20px 20px 0 0;border-top:1px solid var(--border);max-height:82vh;overflow-y:auto;-webkit-overflow-scrolling:touch;transform:translateY(100%);transition:transform .28s cubic-bezier(.32,.72,0,1);padding-bottom:env(safe-area-inset-bottom)}
+#sheet.open{transform:translateY(0)}
+#sheet::-webkit-scrollbar{display:none}
+.sheet-handle{width:36px;height:4px;border-radius:2px;background:var(--border2);margin:10px auto 0}
+.sheet-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}
+.sheet-title{font-size:15px;font-weight:700}
+.sheet-close{width:32px;height:32px;border-radius:16px;background:var(--bg3);border:none;color:var(--text2);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.sheet-content{padding:0 16px 20px}
+.yarn-card{border-radius:var(--radius);overflow:hidden;margin-bottom:10px;border:1px solid}
+.yarn-header{padding:10px 14px;font-size:13px;font-weight:600}
+.yarn-body{padding:12px 14px}
+.yarn-mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.yarn-mini-grid input,.yarn-mini-grid select{font-size:13px;padding:9px 6px;border:1px solid var(--border2);border-radius:8px;background:var(--bg3);color:var(--text1);width:100%}
+#fab{position:fixed;right:16px;bottom:calc(var(--nav-h) + 12px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:28px;background:var(--indigo);border:none;color:#fff;font-size:22px;box-shadow:0 4px 20px rgba(99,102,217,.45);cursor:pointer;z-index:15;display:flex;align-items:center;justify-content:center}
+#fab:active{transform:scale(.92)}
+#api-key-sheet input{width:100%;font-size:13px;padding:11px 14px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg3);color:var(--text1);font-family:var(--font-mono);margin-top:6px}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <div class="logo">Weaving <span>R&D</span></div>
+    <div id="header-actions">
+      <button class="hbtn" onclick="openSheet('config')">⚙ Setup</button>
+      <button class="hbtn accent" onclick="saveToLibrary()">＋ Save</button>
+    </div>
+  </div>
+  <div id="content"><div id="panel" class="panel"></div></div>
+  <button id="fab" onclick="simulate()" title="Simulate">▶</button>
+  <div id="nav">
+    <div id="nav-scroll">
+      <button class="nav-item on" onclick="showTab('fabric',this)"><span class="ni">🧵</span><span class="nl">Fabric</span></button>
+      <button class="nav-item" onclick="showTab('draft',this)"><span class="ni">▦</span><span class="nl">Draft</span></button>
+      <button class="nav-item" onclick="showTab('drawdown',this)"><span class="ni">⬛</span><span class="nl">Drawdown</span></button>
+      <button class="nav-item" onclick="showTab('stress',this)"><span class="ni">🌡</span><span class="nl">Stress</span></button>
+      <button class="nav-item" onclick="showTab('risks',this)"><span class="ni">⚠️</span><span class="nl">Risks</span></button>
+      <button class="nav-item" onclick="showTab('library',this)"><span class="ni">📚</span><span class="nl">Library</span></button>
+      <button class="nav-item" onclick="showTab('compare',this)"><span class="ni">⚖️</span><span class="nl">Compare</span></button>
+      <button class="nav-item" onclick="showTab('viz3d',this)"><span class="ni">🎮</span><span class="nl">3D</span></button>
+      <button class="nav-item" onclick="showTab('idealsetup',this)"><span class="ni">✨</span><span class="nl">Ideal</span></button>
+      <button class="nav-item" onclick="showTab('appearance',this)"><span class="ni">👁</span><span class="nl">Look</span></button>
+      <button class="nav-item" onclick="showTab('ai',this)"><span class="ni">🤖</span><span class="nl">AI</span></button>
+      <button class="nav-item" onclick="showTab('export',this)"><span class="ni">📄</span><span class="nl">Export</span></button>
+    </div>
+  </div>
+</div>
+<div id="sheet-overlay" onclick="closeSheet()"></div>
+<div id="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header"><div class="sheet-title" id="sheet-title">Weave setup</div><button class="sheet-close" onclick="closeSheet()">✕</button></div>
+  <div class="sheet-content" id="sheet-body"></div>
+</div>
+<script>
+// ══════════════════════════════════════════════════════════════
+//  WEAVING MOBILE — DATA (shared with desktop)
+// ══════════════════════════════════════════════════════════════
+const WEAVES={
+  plain:{n:'Plain weave',shafts:2,desc:'Simplest, strongest — over one, under one. Firm and stable.'},
+  twill_2_1:{n:'2/1 Twill',shafts:3,desc:'Diagonal rib. Warp over two, under one. Softer drape.'},
+  twill_2_2:{n:'2/2 Twill',shafts:4,desc:'Balanced diagonal (denim, gabardine). Good drape.'},
+  twill_3_1:{n:'3/1 Twill',shafts:4,desc:'Warp-faced twill (denim face). Strong diagonal.'},
+  satin_5:{n:'5-end Satin',shafts:5,desc:'Smooth, lustrous, long floats, few interlacements.'},
+  satin_8:{n:'8-end Satin',shafts:8,desc:'Very smooth, high-luster. Long floats, delicate.'},
+  basket_2:{n:'2/2 Basket',shafts:2,desc:'Plain variant — two ends/picks as one. Soft.'},
+  herringbone:{n:'Herringbone',shafts:4,desc:'Reversing twill creating a V/zigzag. Suiting.'},
+};
+const WKEYS=Object.keys(WEAVES);
+const WARP_C='#7F77DD',WEFT_C='#D85A30';
+const HC=['#7F77DD','#1D9E75','#D85A30','#D4537E','#C9A03B','#378ADD','#E0556F','#46B89A'];
+const PHASES=[
+  {n:'1. Shed open',d:'Harnesses lift, raising warp ends to form the shed.'},
+  {n:'2. Pick insertion',d:'Shuttle carries weft through the open shed.'},
+  {n:'3. Beat-up',d:'Reed pushes the new pick against the fell.'},
+  {n:'4. Shed change',d:'Next harness combination lifts, locking the pick.'},
+  {n:'5. Take-up',d:'Cloth winds onto the beam; warp lets off.'},
+  {n:'6. Repeat',d:'Treadling advances to the next pick.'},
+];
+const FIBER_DENSITY={cotton:1.52,polyester:1.38,wool:1.31,silk:1.34,linen:1.5,nylon:1.14,viscose:1.52,acrylic:1.18};
+const FIBER_LABEL={cotton:'Cotton',polyester:'Polyester',wool:'Wool',silk:'Silk',linen:'Linen',nylon:'Nylon',viscose:'Viscose',acrylic:'Acrylic'};
+const FIBER_DEFAULTS={
+  cotton:{ne:30,twist:18,tenacity:2.5,elongation:7,hairiness:5},
+  polyester:{ne:30,twist:0,tenacity:4.0,elongation:25,hairiness:1},
+  wool:{ne:24,twist:14,tenacity:1.4,elongation:35,hairiness:8},
+  silk:{ne:60,twist:8,tenacity:4.0,elongation:20,hairiness:1},
+  linen:{ne:20,twist:12,tenacity:5.5,elongation:3,hairiness:6},
+  nylon:{ne:40,twist:0,tenacity:4.5,elongation:28,hairiness:1},
+  viscose:{ne:30,twist:10,tenacity:2.2,elongation:20,hairiness:3},
+  acrylic:{ne:28,twist:14,tenacity:2.4,elongation:35,hairiness:6},
+};
+const PRESETS={
+  shirting:{weave:'plain',epi:110,ppi:90,reed:14,warpTension:55,beatUp:55,warp:{fiber:'cotton',ne:40},weft:{fiber:'cotton',ne:40}},
+  denim:{weave:'twill_3_1',epi:68,ppi:54,reed:12,warpTension:70,beatUp:70,warp:{fiber:'cotton',ne:10},weft:{fiber:'cotton',ne:7}},
+  poplin:{weave:'plain',epi:130,ppi:70,reed:16,warpTension:60,beatUp:60,warp:{fiber:'cotton',ne:50},weft:{fiber:'cotton',ne:40}},
+  twill_suiting:{weave:'twill_2_2',epi:80,ppi:72,reed:13,warpTension:62,beatUp:58,warp:{fiber:'wool',ne:28},weft:{fiber:'wool',ne:28}},
+  satin_drapery:{weave:'satin_5',epi:140,ppi:80,reed:17,warpTension:50,beatUp:48,warp:{fiber:'polyester',ne:50},weft:{fiber:'polyester',ne:40}},
+  sheeting:{weave:'plain',epi:90,ppi:88,reed:12,warpTension:58,beatUp:60,warp:{fiber:'cotton',ne:30},weft:{fiber:'cotton',ne:30}},
+};
+
+let machine={weave:'plain',epi:110,ppi:90,reed:14,warpTension:55,beatUp:55};
+let warpYarn={fiber:'cotton',ne:40,twist:18,tenacity:2.5,elongation:7,hairiness:5};
+let weftYarn={fiber:'cotton',ne:40,twist:18,tenacity:2.5,elongation:7,hairiness:5};
+let simData={},library=[],compareA=null,compareB=null,activeTab='fabric',chartInst=null;
+let aiMessages=[{role:'assistant',content:'Hello! I am your weaving specialist.\n\nI can analyze weave structure, diagnose broken picks, floats, reed marks and selvage issues, optimize EPI/PPI and reed, and recommend warp tension and beat-up.\n\nTap "Send setup" to share your config.'}];
+let aiLoading=false,idealRecs=null,idealLoading=false,three=null,apiKey='';
+
+function clrRisk(v){return v>60?'#E24B4A':v>35?'#EF9F27':'#639922';}
+function badgeRisk(v){const c=v>60?'danger':v>35?'warn':'ok';const l=v>60?'HIGH':v>35?'MED':'LOW';return`<span class="badge badge-${c}">${l}</span>`;}
+function hexToRgb(h){return`${parseInt(h.slice(1,3),16)},${parseInt(h.slice(3,5),16)},${parseInt(h.slice(5,7),16)}`;}
+function neToDiam(ne){return Math.round((25.4/(28*Math.sqrt(ne)))*100)/100;}
+function neToTex(ne){return Math.round(590.5/ne);}
+function fiberColor(f){const M={cotton:'#e8e2d0',polyester:'#d0d4e0',wool:'#d8c8b0',silk:'#e8e0d0',linen:'#ddd5c0',nylon:'#dcd6c8',viscose:'#ddd8d0',acrylic:'#e0d8e4'};return M[f]||'#d8d8d8';}
+function shadeColor(hex,f){if(hex[0]!=='#')return hex;const r=Math.round(parseInt(hex.slice(1,3),16)*f),g=Math.round(parseInt(hex.slice(3,5),16)*f),b=Math.round(parseInt(hex.slice(5,7),16)*f);return`rgb(${r},${g},${b})`;}
+function warpMaxEpi(ne){return Math.round(26*Math.sqrt(ne));}
+
+function weaveGrid(weave,rows,cols){const g=[];for(let r=0;r<rows;r++){const row=[];for(let c=0;c<cols;c++)row.push(weavePoint(weave,r,c));g.push(row);}return g;}
+function weavePoint(weave,r,c){
+  switch(weave){
+    case 'plain':return (r+c)%2;
+    case 'twill_2_1':return ((c-r)%3+3)%3<2?1:0;
+    case 'twill_2_2':return ((c-r)%4+4)%4<2?1:0;
+    case 'twill_3_1':return ((c-r)%4+4)%4<3?1:0;
+    case 'satin_5':{const step=2;return (((c-r*step)%5)+5)%5===0?0:1;}
+    case 'satin_8':{const step=3;return (((c-r*step)%8)+8)%8===0?0:1;}
+    case 'basket_2':return (Math.floor(r/2)+Math.floor(c/2))%2;
+    case 'herringbone':{const period=8;const cc=c%period;const dir=Math.floor(c/period)%2;const eff=dir?(period-1-cc):cc;return ((eff-r)%4+4)%4<2?1:0;}
+    default:return (r+c)%2;
+  }
+}
+function threadingDraft(weave,ends,shafts){const t=[];for(let c=0;c<ends;c++){if(weave==='herringbone'){const period=8;const cc=c%period;const dir=Math.floor(c/period)%2;const eff=dir?(period-1-cc):cc;t.push(eff%shafts);}else if(weave==='basket_2'){t.push(Math.floor(c/2)%shafts);}else t.push(c%shafts);}return t;}
+
+function getCfg(){const w=WEAVES[machine.weave];return{...machine,weaveInfo:w,warp:{...warpYarn,diam:neToDiam(warpYarn.ne),tex:neToTex(warpYarn.ne)},weft:{...weftYarn,diam:neToDiam(weftYarn.ne),tex:neToTex(weftYarn.ne)}};}
+
+function computeRisks(cfg){
+  const warp=cfg.warp,weft=cfg.weft;
+  const balance=cfg.epi/cfg.ppi;
+  const floatLen=cfg.weave.startsWith('satin_8')?8:cfg.weave.startsWith('satin_5')?5:cfg.weave.startsWith('twill_3')?3:cfg.weave.startsWith('twill_2')?2:1;
+  const warpCover=cfg.epi/(28*Math.sqrt(warp.ne))*28,weftCover=cfg.ppi/(28*Math.sqrt(weft.ne))*28;
+  const totalCover=Math.min(99,Math.round((warpCover+weftCover)*3.2));
+  let brokenEnds=0;if(warp.tenacity<2.0)brokenEnds+=25;if(cfg.warpTension>72)brokenEnds+=25;if(cfg.epi>warpMaxEpi(warp.ne))brokenEnds+=20;if(warp.fiber==='wool'&&cfg.warpTension>60)brokenEnds+=10;if(warp.hairiness>6&&cfg.epi>100)brokenEnds+=10;
+  let brokenPicks=0;if(weft.tenacity<2.0)brokenPicks+=20;if(cfg.beatUp>72)brokenPicks+=20;if(cfg.ppi>warpMaxEpi(weft.ne))brokenPicks+=20;if(weft.elongation<5&&cfg.beatUp>60)brokenPicks+=15;
+  let floats=0;if(floatLen>=8)floats+=40;else if(floatLen>=5)floats+=25;else if(floatLen>=3)floats+=12;if(floatLen>=5&&cfg.epi<warpMaxEpi(warp.ne)*0.7)floats+=15;
+  let reedMarks=0;const endsPerDent=Math.round(cfg.epi/cfg.reed);if(endsPerDent>4)reedMarks+=25;if(endsPerDent<1)reedMarks+=30;if(cfg.beatUp>68&&endsPerDent>3)reedMarks+=15;
+  let selvage=0;if(balance>1.4)selvage+=20;if(cfg.ppi<cfg.epi*0.5)selvage+=15;if(weft.elongation<5)selvage+=15;if(cfg.beatUp>70)selvage+=10;
+  let weftBar=0;if(weft.fiber==='cotton')weftBar+=10;if(weft.hairiness>6)weftBar+=10;if(cfg.ppi>cfg.epi*1.2)weftBar+=15;if(Math.abs(cfg.beatUp-55)>20)weftBar+=10;
+  let tension=0;if(cfg.warpTension>72)tension+=20;if(cfg.warpTension<35)tension+=20;if(warp.elongation>25&&cfg.warpTension>55)tension+=10;if(cfg.epi>warpMaxEpi(warp.ne)*0.95)tension+=10;
+  const gsm=Math.round((cfg.epi*neToTex(warp.ne)+cfg.ppi*neToTex(weft.ne))*0.01540);
+  const thickness=Math.round((warp.diam+weft.diam)*1.0*100)/100;
+  const drape=floatLen>=5?90:floatLen>=3?70:floatLen>=2?55:35;
+  const strength=cfg.weave==='plain'?95:floatLen>=5?45:floatLen>=3?65:80;
+  const crimpWarp=Math.round((cfg.ppi/cfg.epi)*8*10)/10;
+  const breathability=Math.max(5,100-totalCover);
+  return{risks:{broken_ends:Math.min(brokenEnds,95),broken_picks:Math.min(brokenPicks,95),floats:Math.min(floats,95),reed_marks:Math.min(reedMarks,90),selvage:Math.min(selvage,85),weft_bar:Math.min(weftBar,80),tension_streak:Math.min(tension,85)},stats:{cover:totalCover,gsm,thickness,drape,strength,floatLen,balance:balance.toFixed(2),endsPerDent,crimpWarp,breathability}};
+}
+function simulate(){const cfg=getCfg();simData={cfg,...computeRisks(cfg)};renderPanel();}
+
+const NAV_TABS=['fabric','draft','drawdown','stress','risks','library','compare','viz3d','idealsetup','appearance','ai','export'];
+function showTab(name,el){activeTab=name;document.querySelectorAll('.nav-item').forEach((b,i)=>b.classList.toggle('on',NAV_TABS[i]===name));if(name!=='viz3d'&&three){three.running=false;three=null;}renderPanel();}
+function renderPanel(){
+  if(activeTab==='fabric')renderFabric();else if(activeTab==='draft')renderDraft();else if(activeTab==='drawdown')renderDrawdown();else if(activeTab==='stress')renderStress();else if(activeTab==='risks')renderRisks();else if(activeTab==='library')renderLibrary();else if(activeTab==='compare')renderCompare();else if(activeTab==='viz3d')renderViz3D();else if(activeTab==='idealsetup')renderIdealSetup();else if(activeTab==='appearance')renderAppearance();else if(activeTab==='ai')renderAI();else if(activeTab==='export')renderExport();
+}
+const RLBLS={broken_ends:'Broken ends (warp)',broken_picks:'Broken picks (weft)',floats:'Float length',reed_marks:'Reed marks',selvage:'Selvage problems',weft_bar:'Weft bar / streak',tension_streak:'Tension streak'};
+function statGrid(s){return`<div class="stat-grid">
+  <div class="stat-card"><div class="n">${s.gsm}<span style="font-size:12px"> g/m²</span></div><div class="l">Weight</div></div>
+  <div class="stat-card"><div class="n">${s.cover}%</div><div class="l">Cover</div></div>
+  <div class="stat-card"><div class="n">${s.drape}%</div><div class="l">Drape</div></div>
+  <div class="stat-card"><div class="n">${s.strength}%</div><div class="l">Strength</div></div></div>`;}
+
+// ── SHEET ──
+function openSheet(type){const o=document.getElementById('sheet-overlay'),s=document.getElementById('sheet');if(type==='config')buildConfigSheet();o.classList.add('open');s.classList.add('open');}
+function closeSheet(){document.getElementById('sheet-overlay').classList.remove('open');document.getElementById('sheet').classList.remove('open');}
+function fRow(label,id,min,max,step,val,unit=''){return`<div class="field"><label>${label} <span class="val" id="sv-${id}">${val}${unit}</span></label><input type="range" min="${min}" max="${max}" step="${step}" value="${val}" oninput="machine.${id}=parseFloat(this.value);document.getElementById('sv-${id}').textContent=this.value+'${unit}';simulate()"></div>`;}
+function buildConfigSheet(){
+  document.getElementById('sheet-title').textContent='Weave setup';
+  const w=WEAVES[machine.weave];
+  const body=document.getElementById('sheet-body');
+  body.innerHTML=`
+  <div class="section"><div class="section-title">Quick presets</div><div class="preset-chips">
+    <div class="chip" onclick="applyPresetM('shirting')">Shirting</div><div class="chip" onclick="applyPresetM('denim')">Denim</div><div class="chip" onclick="applyPresetM('poplin')">Poplin</div><div class="chip" onclick="applyPresetM('twill_suiting')">Suiting</div><div class="chip" onclick="applyPresetM('satin_drapery')">Satin</div>
+  </div></div>
+  <div class="section"><div class="section-title">Weave structure</div>
+    <div class="field"><label>Weave type</label><select onchange="machine.weave=this.value;buildConfigSheet();simulate()">
+      ${WKEYS.map(k=>`<option value="${k}"${machine.weave===k?' selected':''}>${WEAVES[k].n}</option>`).join('')}
+    </select></div>
+    <div style="font-size:11px;color:var(--text3);padding:8px 10px;background:var(--bg3);border-radius:8px;line-height:1.5;margin-bottom:6px">${w.desc}</div>
+    <div style="font-size:11px;color:var(--text2);display:flex;justify-content:space-between;padding:6px 10px;background:var(--bg3);border-radius:8px"><span>Shafts needed</span><span style="color:var(--indigo);font-weight:700">${w.shafts}</span></div>
+  </div>
+  <div class="section"><div class="section-title">Sett &amp; reed</div>
+    ${fRow('Warp ends/inch (EPI)','epi',20,200,2,machine.epi)}
+    ${fRow('Weft picks/inch (PPI)','ppi',20,200,2,machine.ppi)}
+    ${fRow('Reed (dents/inch)','reed',6,24,1,machine.reed)}
+    <div style="font-size:11px;color:var(--text2);display:flex;justify-content:space-between;padding:6px 10px;background:var(--bg3);border-radius:8px"><span>Ends per dent</span><span style="color:var(--text1);font-weight:700">${Math.round(machine.epi/machine.reed)}</span></div>
+  </div>
+  <div class="section"><div class="section-title">Warp yarn (lengthwise)</div>
+    <div class="yarn-card" style="border-color:var(--warp)"><div class="yarn-header" style="background:var(--warp-bg);color:var(--warp)">Warp</div><div class="yarn-body">
+      <div class="den-label">Fiber</div>
+      <select onchange="const fd=FIBER_DEFAULTS[this.value];warpYarn={...warpYarn,...fd,fiber:this.value};buildConfigSheet();simulate()" style="width:100%;font-size:13px;padding:9px;border:1px solid var(--border2);border-radius:8px;background:var(--bg3);color:var(--text1);margin-bottom:10px">
+        ${Object.keys(FIBER_DEFAULTS).map(f=>`<option value="${f}"${f===warpYarn.fiber?' selected':''}>${FIBER_LABEL[f]}</option>`).join('')}
+      </select>
+      <div class="yarn-mini-grid">
+        <div><div class="den-label">Count (Ne)</div><input type="number" min="2" max="120" value="${warpYarn.ne}" oninput="warpYarn.ne=parseFloat(this.value)||40;simulate()"></div>
+        <div style="background:var(--bg3);border-radius:8px;padding:8px"><div class="den-label">Yarn Ø</div><div style="font-size:13px;font-weight:600">${neToDiam(warpYarn.ne)} mm</div></div>
+      </div>
+    </div></div>
+  </div>
+  <div class="section"><div class="section-title">Weft yarn (crosswise)</div>
+    <div class="yarn-card" style="border-color:var(--weft)"><div class="yarn-header" style="background:var(--weft-bg);color:var(--weft)">Weft</div><div class="yarn-body">
+      <div class="den-label">Fiber</div>
+      <select onchange="const fd=FIBER_DEFAULTS[this.value];weftYarn={...weftYarn,...fd,fiber:this.value};buildConfigSheet();simulate()" style="width:100%;font-size:13px;padding:9px;border:1px solid var(--border2);border-radius:8px;background:var(--bg3);color:var(--text1);margin-bottom:10px">
+        ${Object.keys(FIBER_DEFAULTS).map(f=>`<option value="${f}"${f===weftYarn.fiber?' selected':''}>${FIBER_LABEL[f]}</option>`).join('')}
+      </select>
+      <div class="yarn-mini-grid">
+        <div><div class="den-label">Count (Ne)</div><input type="number" min="2" max="120" value="${weftYarn.ne}" oninput="weftYarn.ne=parseFloat(this.value)||40;simulate()"></div>
+        <div style="background:var(--bg3);border-radius:8px;padding:8px"><div class="den-label">Yarn Ø</div><div style="font-size:13px;font-weight:600">${neToDiam(weftYarn.ne)} mm</div></div>
+      </div>
+    </div></div>
+  </div>
+  <div class="section"><div class="section-title">Loom tension</div>
+    ${fRow('Warp tension','warpTension',20,90,1,machine.warpTension)}
+    ${fRow('Beat-up force','beatUp',20,90,1,machine.beatUp)}
+  </div>
+  <div class="section"><div class="section-title">AI API key</div><div id="api-key-sheet">
+    <div style="font-size:11px;color:var(--text3)">For AI analysis &amp; ideal setup. Get one at console.anthropic.com</div>
+    <input type="password" placeholder="sk-ant-..." value="${apiKey}" oninput="apiKey=this.value">
+  </div></div>
+  <div style="height:20px"></div>`;
+}
+function applyPresetM(p){
+  const pr=PRESETS[p];if(!pr)return;
+  machine={weave:pr.weave,epi:pr.epi,ppi:pr.ppi,reed:pr.reed,warpTension:pr.warpTension,beatUp:pr.beatUp};
+  const wd=FIBER_DEFAULTS[pr.warp.fiber]||FIBER_DEFAULTS.cotton,fd=FIBER_DEFAULTS[pr.weft.fiber]||FIBER_DEFAULTS.cotton;
+  warpYarn={...wd,fiber:pr.warp.fiber,ne:pr.warp.ne};weftYarn={...fd,fiber:pr.weft.fiber,ne:pr.weft.ne};
+  closeSheet();simulate();
+}
+// ══════════════════════════════════════════════════════════════
+//  MOBILE RENDER — FABRIC, DRAFT, DRAWDOWN, STRESS, RISKS, LIB, COMPARE
+// ══════════════════════════════════════════════════════════════
+function renderFabric(){
+  const p=document.getElementById('panel');const s=simData.stats;
+  p.innerHTML=(s?statGrid(s):'')+`<canvas id="fc" class="main-canvas" style="height:240px"></canvas><div class="legend" id="fab-leg" style="margin-top:10px"></div>`;
+  setTimeout(drawFabric,20);
+}
+function drawFabric(){
+  const canvas=document.getElementById('fc');if(!canvas)return;const cfg=simData.cfg;if(!cfg)return;
+  const W=canvas.offsetWidth,H=240;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,W,H);
+  const cols=Math.min(32,Math.round(cfg.epi/4)),rows=Math.min(26,Math.round(cfg.ppi/4)),cW=W/cols,cH=H/rows;
+  const warpCol=fiberColor(cfg.warp.fiber),weftCol=shadeColor(fiberColor(cfg.weft.fiber),0.82);
+  const warpW=Math.max(1.6,Math.min(cW*0.92,cW*(cfg.epi/(cfg.epi+cfg.ppi))*2.0));
+  const weftW=Math.max(1.6,Math.min(cH*0.92,cH*(cfg.ppi/(cfg.epi+cfg.ppi))*2.0));
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=c*cW+cW/2,y=r*cH+cH/2;const warpUp=weavePoint(cfg.weave,r,c)===1;
+    if(warpUp){ctx.strokeStyle=shadeColor(weftCol,0.5);ctx.lineWidth=weftW;ctx.beginPath();ctx.moveTo(x-cW/2,y);ctx.lineTo(x+cW/2,y);ctx.stroke();ctx.strokeStyle=warpCol;ctx.lineWidth=warpW;ctx.beginPath();ctx.moveTo(x,y-cH/2);ctx.lineTo(x,y+cH/2);ctx.stroke();}
+    else{ctx.strokeStyle=shadeColor(warpCol,0.5);ctx.lineWidth=warpW;ctx.beginPath();ctx.moveTo(x,y-cH/2);ctx.lineTo(x,y+cH/2);ctx.stroke();ctx.strokeStyle=weftCol;ctx.lineWidth=weftW;ctx.beginPath();ctx.moveTo(x-cW/2,y);ctx.lineTo(x+cW/2,y);ctx.stroke();}
+  }
+  ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='9px system-ui';ctx.fillText(`${cfg.weaveInfo.n} · ${cfg.epi}×${cfg.ppi}`,6,H-5);
+  const leg=document.getElementById('fab-leg');
+  if(leg)leg.innerHTML=`<div class="legend-item"><div class="legend-line" style="background:${warpCol}"></div>Warp (${cfg.epi} EPI)</div><div class="legend-item"><div class="legend-line" style="background:${weftCol}"></div>Weft (${cfg.ppi} PPI)</div>`;
+}
+
+function renderDraft(){
+  const cfg=simData.cfg;if(!cfg){document.getElementById('panel').innerHTML='<div class="empty"><div class="ei">▦</div><p>Run simulation first.</p></div>';return;}
+  document.getElementById('panel').innerHTML=`<div class="section-title">Weave draft — ${cfg.weaveInfo.n}</div><div class="section-sub"><strong style="color:var(--warp)">Threading</strong> (top): warp ends → shafts. <strong style="color:var(--indigo)">Tie-up</strong> (right): treadle lifts. <strong>Drawdown</strong> (main): the cloth.</div>
+  <canvas id="draft-canvas" class="main-canvas" style="height:360px"></canvas>
+  <div class="legend" style="margin-top:8px"><div class="legend-item"><div class="legend-dot" style="background:var(--warp)"></div>Warp up</div><div class="legend-item"><div class="legend-dot" style="background:var(--bg3);border:1px solid var(--border2)"></div>Weft up</div></div>`;
+  setTimeout(()=>drawDraft(cfg),20);
+}
+function drawDraft(cfg){
+  const canvas=document.getElementById('draft-canvas');if(!canvas)return;
+  const W=canvas.offsetWidth,H=360;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,W,H);
+  const shafts=cfg.weaveInfo.shafts,ends=Math.min(18,shafts*3),picks=Math.min(16,shafts*3);
+  const cell=Math.min(15,(W-90)/ends,(H-100)/picks);
+  const threading=threadingDraft(cfg.weave,ends,shafts);
+  const ddX=30,threadY=24,ddY=threadY+shafts*cell+10,tieX=ddX+ends*cell+10;
+  ctx.font='8px system-ui';
+  for(let s=0;s<shafts;s++){for(let e=0;e<ends;e++){const x=ddX+e*cell,y=threadY+s*cell;ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.strokeRect(x,y,cell,cell);if(threading[e]===s){ctx.fillStyle=HC[s%HC.length];ctx.fillRect(x+1,y+1,cell-2,cell-2);}}ctx.fillStyle='#9aa3b8';ctx.fillText('S'+(s+1),ddX-16,threadY+s*cell+cell*0.7);}
+  ctx.fillStyle='#7F77DD';ctx.fillText('Threading',ddX,threadY-5);
+  for(let t=0;t<shafts;t++)for(let s=0;s<shafts;s++){const x=tieX+t*cell,y=threadY+s*cell;ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.strokeRect(x,y,cell,cell);if(weavePoint(cfg.weave,t,s)===1){ctx.fillStyle='#6366D9';ctx.fillRect(x+1,y+1,cell-2,cell-2);}}
+  ctx.fillStyle='#6366D9';ctx.fillText('Tie-up',tieX,threadY-5);
+  for(let pk=0;pk<picks;pk++)for(let e=0;e<ends;e++){const x=ddX+e*cell,y=ddY+pk*cell;ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.strokeRect(x,y,cell,cell);if(weavePoint(cfg.weave,pk,e)===1){ctx.fillStyle='#7F77DD';ctx.fillRect(x+1,y+1,cell-2,cell-2);}else{ctx.fillStyle='rgba(216,90,48,0.25)';ctx.fillRect(x+1,y+1,cell-2,cell-2);}}
+  ctx.fillStyle='#9aa3b8';ctx.fillText('Drawdown',ddX,ddY-5);
+  const trX=ddX+ends*cell+10;
+  for(let pk=0;pk<picks;pk++)for(let t=0;t<shafts;t++){const x=trX+t*cell,y=ddY+pk*cell;ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.strokeRect(x,y,cell,cell);if(t===pk%shafts){ctx.fillStyle='#D85A30';ctx.fillRect(x+1,y+1,cell-2,cell-2);}}
+  ctx.fillStyle='#D85A30';ctx.fillText('Tread',trX,ddY-5);
+}
+
+function renderDrawdown(){
+  const cfg=simData.cfg;if(!cfg){document.getElementById('panel').innerHTML='<div class="empty"><p>Run simulation first.</p></div>';return;}
+  const fl=simData.stats.floatLen;
+  document.getElementById('panel').innerHTML=`<div class="section-title">Interlacement — ${cfg.weaveInfo.n}</div><div class="section-sub">Filled = warp on top, empty = weft on top. Longest float: <strong>${fl} thread${fl>1?'s':''}</strong>.</div>
+  <canvas id="dd-canvas" class="main-canvas" style="height:300px"></canvas>
+  <div class="stat-grid" style="margin-top:14px">
+    <div class="stat-card"><div class="n">${cfg.weaveInfo.shafts}</div><div class="l">Shafts</div></div>
+    <div class="stat-card"><div class="n">${fl}</div><div class="l">Max float</div></div>
+    <div class="stat-card"><div class="n">${simData.stats.balance}</div><div class="l">Balance</div></div>
+    <div class="stat-card"><div class="n">${simData.stats.crimpWarp}%</div><div class="l">Warp crimp</div></div>
+  </div>`;
+  setTimeout(()=>{const canvas=document.getElementById('dd-canvas');if(!canvas)return;const W=canvas.offsetWidth,H=300;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,W,H);const n=Math.min(22,Math.max(10,cfg.weaveInfo.shafts*4)),cell=Math.min((W-12)/n,(H-12)/n),ox=(W-cell*n)/2,oy=(H-cell*n)/2;for(let r=0;r<n;r++)for(let c=0;c<n;c++){const x=ox+c*cell,y=oy+r*cell;ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.strokeRect(x,y,cell,cell);if(weavePoint(cfg.weave,r,c)===1){ctx.fillStyle='#7F77DD';ctx.fillRect(x+1,y+1,cell-2,cell-2);}else{ctx.fillStyle='rgba(216,90,48,0.22)';ctx.fillRect(x+1,y+1,cell-2,cell-2);}}},20);
+}
+
+function renderStress(){
+  const cfg=simData.cfg;if(!cfg){document.getElementById('panel').innerHTML='<div class="empty"><p>Run simulation first.</p></div>';return;}
+  document.getElementById('panel').innerHTML=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap"><select id="sm" style="font-size:12px;padding:8px 10px;border:1px solid var(--border2);border-radius:20px;background:var(--bg2);color:var(--text1)" onchange="drawStressMap()"><option value="warp">Warp tension</option><option value="beatup">Beat-up</option><option value="combined">Combined</option></select><div style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text2)"><div class="stress-bar"><div class="stress-seg" style="background:#0d1f36"></div><div class="stress-seg" style="background:#1a3a6a"></div><div class="stress-seg" style="background:#EF9F27"></div><div class="stress-seg" style="background:#E24B4A"></div><div class="stress-seg" style="background:#7a1010"></div></div>Low→Crit</div></div><canvas id="stc" class="main-canvas" style="height:230px"></canvas><div id="stress-alerts" style="margin-top:12px"></div>`;
+  setTimeout(drawStressMap,20);
+}
+function drawStressMap(){
+  const canvas=document.getElementById('stc');if(!canvas)return;const cfg=simData.cfg;if(!cfg)return;
+  const W=canvas.offsetWidth,H=230;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,W,H);
+  const cols=22,rows=13,cW=W/cols,cH=H/rows,mode=document.getElementById('sm')?.value||'warp',HCOLS=['#0d1f36','#1a3a6a','#EF9F27','#E24B4A','#7a1010'];let maxS=0;const wt=cfg.warpTension,bu=cfg.beatUp;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const rv=Math.sin(r*0.6+c*0.5)*0.12;let s=0;if(mode==='warp'){s=(wt/90)*0.7+rv;if(c===Math.floor(cols*0.3)||c===Math.floor(cols*0.72))s+=0.25;}else if(mode==='beatup'){s=(bu/90)*0.6+rv+Math.abs(r-rows/2)/rows*0.2;}else{s=(wt/90)*0.4+(bu/90)*0.35+rv;}s=Math.min(1,Math.max(0,s));if(s>maxS)maxS=s;ctx.fillStyle=HCOLS[Math.floor(s*4.99)];ctx.globalAlpha=0.78+s*0.22;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(c*cW+1,r*cH+1,cW-2,cH-2,2);else ctx.rect(c*cW+1,r*cH+1,cW-2,cH-2);ctx.fill();if(s>0.72){ctx.strokeStyle='#E24B4A';ctx.lineWidth=1.5;ctx.globalAlpha=1;ctx.strokeRect(c*cW+1,r*cH+1,cW-2,cH-2);}ctx.globalAlpha=1;}
+  ctx.fillStyle='rgba(255,255,255,0.25)';ctx.font='9px system-ui';ctx.fillText(`Peak ${(maxS*100).toFixed(0)}% · warp ${wt} · beat ${bu}`,6,H-5);
+  const alerts=[],d=document.getElementById('stress-alerts');
+  if(maxS>0.72)alerts.push({t:'danger',m:'Critical loom stress. Reduce warp tension or beat-up to prevent broken ends/picks.'});
+  if(wt>72)alerts.push({t:'warn',m:`High warp tension (${wt}) risks broken ends.`});
+  if(cfg.epi>warpMaxEpi(cfg.warp.ne))alerts.push({t:'warn',m:`EPI ${cfg.epi} exceeds jamming sett (~${warpMaxEpi(cfg.warp.ne)}) for Ne${cfg.warp.ne}.`});
+  if(!alerts.length)alerts.push({t:'ok',m:'Loom stresses within a safe window.'});
+  if(d)d.innerHTML=alerts.map(a=>`<div class="alert alert-${a.t}">${a.m}</div>`).join('');
+}
+
+function renderRisks(){
+  const p=document.getElementById('panel');if(!simData.risks){p.innerHTML='<div class="empty"><p>Run simulation first.</p></div>';return;}
+  const{risks,stats}=simData;const high=Object.entries(risks).filter(([,v])=>v>60).map(([k])=>RLBLS[k]);
+  p.innerHTML=statGrid(stats)+`<div class="stat-grid">
+    <div class="stat-card"><div class="n">${stats.thickness}mm</div><div class="l">Thickness</div></div>
+    <div class="stat-card"><div class="n">${stats.balance}</div><div class="l">Balance</div></div>
+    <div class="stat-card"><div class="n">${stats.breathability}%</div><div class="l">Breathable</div></div>
+    <div class="stat-card"><div class="n">${stats.endsPerDent}</div><div class="l">Ends/dent</div></div></div>
+    ${high.length?`<div class="alert alert-danger"><strong>Critical:</strong> ${high.join(', ')}</div>`:''}
+    <div class="section-title" style="margin-bottom:12px">Weave defect risks</div>
+    ${Object.entries(risks).map(([k,v])=>`<div class="risk-item"><div class="risk-header"><span>${RLBLS[k]}</span>${badgeRisk(v)}</div><div class="risk-track"><div class="risk-fill" style="width:${v}%;background:${clrRisk(v)}"></div></div></div>`).join('')}
+    <div class="chart-wrap"><canvas id="risk-chart"></canvas></div>`;
+  setTimeout(()=>{const el=document.getElementById('risk-chart');if(!el||!window.Chart)return;if(chartInst){chartInst.destroy();chartInst=null;}chartInst=new Chart(el,{type:'bar',data:{labels:Object.keys(risks).map(k=>RLBLS[k].split(' ')[0].split('(')[0]),datasets:[{data:Object.values(risks),backgroundColor:Object.values(risks).map(v=>v>60?'rgba(226,75,74,.4)':v>35?'rgba(239,159,39,.4)':'rgba(99,153,34,.4)'),borderColor:Object.values(risks).map(v=>clrRisk(v)),borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%',color:'#9aa3b8',font:{size:9}},grid:{color:'rgba(255,255,255,.05)'},border:{display:false}},x:{ticks:{color:'#9aa3b8',font:{size:8}},grid:{display:false},border:{display:false}}}}});},80);
+}
+
+function renderLibrary(){
+  const p=document.getElementById('panel');const selCount=[compareA,compareB].filter(x=>x!==null).length;
+  p.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div style="font-size:13px;font-weight:600">${library.length} saved</div>${selCount>=2?`<button class="btn primary" style="font-size:11px;padding:7px 12px" onclick="showTab('compare')">⚖️ Compare</button>`:''}</div>
+  ${library.length===0?`<div class="empty"><div class="ei">📚</div><p>No saved configs.</p><p>Tap <strong style="color:var(--indigo)">+ Save</strong> after simulating.</p></div>`:`<div class="lib-grid" id="lib-grid"></div>`}`;
+  const grid=document.getElementById('lib-grid');if(!grid)return;
+  library.forEach((item,idx)=>{const maxR=Math.max(...Object.values(item.risks));const tr=maxR>60?'danger':maxR>35?'warn':'ok';const sel=compareA===idx||compareB===idx;const card=document.createElement('div');card.className='lib-card'+(sel?' selected':'');
+    card.innerHTML=`<canvas id="thumb-${idx}" width="160" height="80"></canvas><div class="lib-card-name">${item.name}</div><div class="lib-card-sub">${item.cfg.epi}×${item.cfg.ppi} · ${item.cfg.warp.fiber}</div><div class="lib-card-badges"><span class="badge badge-${tr}">${tr==='ok'?'Low':tr==='warn'?'Med':'High'}</span></div><div class="lib-card-btns"><button onclick="loadFromLibM(${idx})">Load</button><button onclick="toggleCompareM(${idx})">${sel?'✓':'Cmp'}</button><button onclick="deleteLibM(${idx})" style="color:var(--red)">✕</button></div>`;
+    grid.appendChild(card);setTimeout(()=>drawThumbM(idx),60);});
+}
+function drawThumbM(idx){const canvas=document.getElementById(`thumb-${idx}`);if(!canvas)return;const cfg=library[idx].cfg;canvas.width=(canvas.offsetWidth||160)*devicePixelRatio;canvas.height=80*devicePixelRatio;const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);const w=canvas.offsetWidth||160,h=80;ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,w,h);const n=9,cell=Math.min(w/n,h/n),ox=(w-cell*n)/2,oy=(h-cell*n)/2;for(let r=0;r<n;r++)for(let c=0;c<n;c++){const x=ox+c*cell,y=oy+r*cell;if(weavePoint(cfg.weave,r,c)===1){ctx.fillStyle='#7F77DD';ctx.fillRect(x,y,cell-1,cell-1);}else{ctx.fillStyle='rgba(216,90,48,0.3)';ctx.fillRect(x,y,cell-1,cell-1);}}}
+function saveToLibrary(){if(!simData.cfg){alert('Run a simulation first.');return;}const cfg=simData.cfg;library.push({name:`${cfg.weaveInfo.n} · ${cfg.epi}×${cfg.ppi}`,cfg:JSON.parse(JSON.stringify(cfg)),risks:{...simData.risks},stats:{...simData.stats},ts:Date.now()});renderLibrary();showTab('library');}
+function loadFromLibM(idx){const item=library[idx],cfg=item.cfg;machine={weave:cfg.weave,epi:cfg.epi,ppi:cfg.ppi,reed:cfg.reed,warpTension:cfg.warpTension,beatUp:cfg.beatUp};warpYarn={...cfg.warp};weftYarn={...cfg.weft};simulate();showTab('fabric');}
+function deleteLibM(idx){library.splice(idx,1);if(compareA===idx)compareA=null;if(compareB===idx)compareB=null;renderLibrary();}
+function toggleCompareM(idx){if(compareA===idx)compareA=null;else if(compareB===idx)compareB=null;else if(compareA===null)compareA=idx;else compareB=idx;renderLibrary();}
+
+function renderCompare(){
+  const p=document.getElementById('panel');
+  if(compareA===null||compareB===null||!library[compareA]||!library[compareB]){p.innerHTML=`<div class="empty"><div class="ei">⚖️</div><p>Select two configs in Library.</p><button class="btn primary full" style="margin-top:14px" onclick="showTab('library')">Go to library</button></div>`;return;}
+  const A=library[compareA],B=library[compareB];const dc=(a,b,hib=true)=>a===b?'':(hib?a<b:a>b)?'better':'worse';
+  p.innerHTML=`<div class="section-title" style="margin-bottom:12px">Comparison</div><div class="cmp-grid">${[A,B].map((X,xi)=>`<div class="cmp-card" style="border-color:${xi===0?'var(--warp)':'var(--weft)'}55"><h4 style="color:${xi===0?'var(--warp)':'var(--weft)'}">${X.name}</h4><div style="font-size:10px;color:var(--text2);margin-bottom:6px">${X.cfg.epi}×${X.cfg.ppi}</div><table class="cmp-table">${[['gsm','Weight'],['cover','Cover'],['drape','Drape'],['strength','Strength'],['thickness','Thick']].map(([k,l])=>`<tr><td style="color:var(--text2)">${l}</td><td class="${dc(X.stats[k],(xi===0?B:A).stats[k],false)}">${X.stats[k]}</td></tr>`).join('')}${Object.entries(X.risks).map(([k,v])=>`<tr><td style="color:var(--text2)">${RLBLS[k].split(' ')[0].split('(')[0]}</td><td class="${dc(v,(xi===0?B:A).risks[k])}">${v}%</td></tr>`).join('')}</table></div>`).join('')}</div><div class="alert alert-info" style="margin-top:12px;font-size:11px"><span style="color:var(--lime)">Green</span> = better.</div>`;
+}
+// ── 3D LOOM (mobile) ──
+function renderViz3D(){
+  if(three){three.running=false;three=null;}const cfg=simData.cfg;
+  document.getElementById('panel').innerHTML=`<div class="viz3d-wrap"><canvas id="c3d" style="display:block;width:100%;height:340px;touch-action:none"></canvas><div class="viz3d-hud" id="hud3d"></div><div class="viz3d-hint">Drag · Pinch zoom</div></div>
+  <div class="viz3d-controls"><label>Speed <input type="range" id="sp3d" min="0.1" max="3" step="0.1" value="1"> <span id="sp3d-l">1.0×</span></label><button class="btn" id="play3d" style="font-size:12px;padding:8px 14px">⏸ Pause</button><label><input type="checkbox" id="hn3d" checked> Harness</label><label><input type="checkbox" id="sh3d" checked> Shuttle</label></div>
+  <div class="legend" style="margin-top:6px"><div class="legend-item"><div class="legend-line" style="background:${fiberColor(cfg.warp.fiber)}"></div>Warp</div><div class="legend-item"><div class="legend-line" style="background:${shadeColor(fiberColor(cfg.weft.fiber),0.8)}"></div>Weft</div><div class="legend-item"><div class="legend-dot" style="background:#6366D9"></div>${cfg.weaveInfo.shafts} shafts</div></div>`;
+  setTimeout(()=>init3DM(cfg),50);
+}
+function init3DM(cfg){
+  if(!window.THREE){document.getElementById('hud3d').textContent='Three.js not loaded.';return;}
+  const canvas=document.getElementById('c3d');if(!canvas)return;const W=canvas.offsetWidth,H=340;
+  canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(W,H);
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a0e1a);scene.fog=new THREE.Fog(0x0a0e1a,38,95);
+  const camera=new THREE.PerspectiveCamera(48,W/H,.1,200);const target=new THREE.Vector3(0,0.5,0);
+  let theta=0.7,phi=1.15,radius=32;
+  function uc(){camera.position.set(target.x+radius*Math.sin(phi)*Math.sin(theta),target.y+radius*Math.cos(phi),target.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(target);}uc();
+  scene.add(new THREE.AmbientLight(0xffffff,.6));const dir=new THREE.DirectionalLight(0xffffff,.9);dir.position.set(12,18,10);scene.add(dir);const fill=new THREE.DirectionalLight(0x6688cc,.3);fill.position.set(-10,5,-8);scene.add(fill);
+  const grid=new THREE.GridHelper(50,50,0x1a2244,0x1a2244);grid.position.y=-6;scene.add(grid);
+  let isDrag=false,lastM={x:0,y:0},pinchD=null;
+  canvas.addEventListener('mousedown',e=>{isDrag=true;lastM={x:e.clientX,y:e.clientY};});window.addEventListener('mouseup',()=>isDrag=false);
+  window.addEventListener('mousemove',e=>{if(!isDrag)return;theta-=(e.clientX-lastM.x)*.008;phi=Math.max(.15,Math.min(1.7,phi-(e.clientY-lastM.y)*.008));lastM={x:e.clientX,y:e.clientY};uc();});
+  canvas.addEventListener('wheel',e=>{radius=Math.max(12,Math.min(60,radius+e.deltaY*.04));uc();e.preventDefault();},{passive:false});
+  canvas.addEventListener('touchstart',e=>{if(e.touches.length===1){isDrag=true;lastM={x:e.touches[0].clientX,y:e.touches[0].clientY};}else if(e.touches.length===2)pinchD=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});
+  canvas.addEventListener('touchend',()=>{isDrag=false;pinchD=null;},{passive:true});
+  canvas.addEventListener('touchmove',e=>{if(e.touches.length===1&&isDrag){theta-=(e.touches[0].clientX-lastM.x)*.008;phi=Math.max(.15,Math.min(1.7,phi-(e.touches[0].clientY-lastM.y)*.008));lastM={x:e.touches[0].clientX,y:e.touches[0].clientY};uc();}else if(e.touches.length===2&&pinchD){const nd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);radius=Math.max(12,Math.min(60,radius-(nd-pinchD)*.04));pinchD=nd;uc();}},{passive:true});
+
+  const shafts=cfg.weaveInfo.shafts,NUM_WARP=Math.min(18,shafts*4),WARP_LEN=20,loomW=12;
+  const warpColor=new THREE.Color(fiberColor(cfg.warp.fiber)),weftColor=new THREE.Color(fiberColor(cfg.weft.fiber)).multiplyScalar(0.8);
+  const threading=threadingDraft(cfg.weave,NUM_WARP,shafts);
+  const warpThreads=[];
+  for(let i=0;i<NUM_WARP;i++){const x=(i-(NUM_WARP-1)/2)*(loomW/NUM_WARP);const geo=new THREE.BufferGeometry();const pts=new Float32Array(11*3);geo.setAttribute('position',new THREE.BufferAttribute(pts,3));const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:warpColor}));scene.add(line);warpThreads.push({line,x,shaft:threading[i],geo});}
+  const harnesses=[];
+  for(let s=0;s<shafts;s++){const grp=new THREE.Group();const barTop=new THREE.Mesh(new THREE.BoxGeometry(loomW+2,0.22,0.22),new THREE.MeshPhongMaterial({color:HC[s%HC.length]}));barTop.position.y=4;grp.add(barTop);const barBot=new THREE.Mesh(new THREE.BoxGeometry(loomW+2,0.18,0.18),new THREE.MeshPhongMaterial({color:HC[s%HC.length],transparent:true,opacity:0.7}));barBot.position.y=0;grp.add(barBot);warpThreads.forEach(wt=>{if(wt.shaft===s){const hed=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,4,4),new THREE.MeshPhongMaterial({color:0x888ea0}));hed.position.set(wt.x,2,0);grp.add(hed);}});grp.position.z=-3-s*1.3;scene.add(grp);harnesses.push({grp,baseZ:-3-s*1.3});}
+  const reed=new THREE.Group();const reedFrame=new THREE.Mesh(new THREE.BoxGeometry(loomW+2,5,0.3),new THREE.MeshPhongMaterial({color:0x2a3550,transparent:true,opacity:0.5}));reedFrame.position.y=1.5;reed.add(reedFrame);for(let i=0;i<=NUM_WARP;i++){const x=(i-NUM_WARP/2)*(loomW/NUM_WARP);const dent=new THREE.Mesh(new THREE.BoxGeometry(0.03,4.4,0.05),new THREE.MeshPhongMaterial({color:0x9aa3b8}));dent.position.set(x,1.5,0);reed.add(dent);}reed.position.z=4;scene.add(reed);
+  const clothGeo=new THREE.PlaneGeometry(loomW,8,NUM_WARP,8);const cloth=new THREE.Mesh(clothGeo,new THREE.MeshPhongMaterial({color:warpColor,side:THREE.DoubleSide,shininess:15}));cloth.rotation.x=-Math.PI/2.3;cloth.position.set(0,-0.5,9);scene.add(cloth);
+  [['back',-WARP_LEN/2-1,0x3a4560],['front',9.5,0x6366D9]].forEach(([n,z,col])=>{const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.7,0.7,loomW+3,14),new THREE.MeshPhongMaterial({color:col}));beam.rotation.z=Math.PI/2;beam.position.set(0,n==='back'?2:-1,z);scene.add(beam);});
+  const shuttle=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.28,1.4,8),new THREE.MeshPhongMaterial({color:weftColor,shininess:80}));shuttle.rotation.z=Math.PI/2;shuttle.visible=false;scene.add(shuttle);
+  let weftPicks=[];
+  function addWeftPick(zPos){const m=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,loomW,6),new THREE.MeshPhongMaterial({color:weftColor,shininess:40}));m.rotation.z=Math.PI/2;m.position.set(0,0,zPos);scene.add(m);weftPicks.push(m);if(weftPicks.length>12){const old=weftPicks.shift();scene.remove(old);}}
+  let t=0,playing=true,speed=1,pickCount=0,lastPickPhase=-1;const state={running:true};three=state;
+  document.getElementById('play3d')?.addEventListener('click',()=>{playing=!playing;const b=document.getElementById('play3d');if(b)b.innerHTML=playing?'⏸ Pause':'▶ Play';});
+  document.getElementById('sp3d')?.addEventListener('input',e=>{speed=parseFloat(e.target.value);document.getElementById('sp3d-l').textContent=speed.toFixed(1)+'×';});
+  function updateWarp(pick,shedProgress){warpThreads.forEach(wt=>{const raised=weavePoint(cfg.weave,pick,Math.round(wt.x/(loomW/NUM_WARP)+(NUM_WARP-1)/2))===1;const lift=raised?shedProgress*1.6:-shedProgress*1.6;const pos=wt.geo.attributes.position.array;for(let k=0;k<11;k++){const frac=k/10;const z=-WARP_LEN/2+frac*(WARP_LEN/2+9);let y=2-frac*2.5;if(z>harnesses[wt.shaft].baseZ-2&&z<4){y+=lift*(1-Math.abs(z-1)/5);}pos[k*3]=wt.x;pos[k*3+1]=y;pos[k*3+2]=z;}wt.geo.attributes.position.needsUpdate=true;});}
+  function loop(){
+    if(!state.running){renderer.render(scene,camera);return;}requestAnimationFrame(loop);if(!playing){renderer.render(scene,camera);return;}
+    t+=0.012*speed;const cycle=t%1,phase=Math.floor(cycle*4),pick=pickCount%8;
+    let shedProgress=0;if(cycle<0.3)shedProgress=cycle/0.3;else if(cycle<0.7)shedProgress=1;else shedProgress=Math.max(0,1-(cycle-0.7)/0.3);
+    if(document.getElementById('hn3d')?.checked!==false){harnesses.forEach((hn,s)=>{const raised=weavePoint(cfg.weave,pick,s)===1;hn.grp.position.y=raised?shedProgress*1.6:-shedProgress*1.6;hn.grp.visible=true;});}else harnesses.forEach(hn=>hn.grp.visible=false);
+    updateWarp(pick,shedProgress);
+    const showShuttle=document.getElementById('sh3d')?.checked!==false;
+    if(showShuttle&&cycle>=0.3&&cycle<0.7){shuttle.visible=true;const px=(cycle-0.3)/0.4;shuttle.position.set((px-0.5)*loomW,0.1,1);}else shuttle.visible=false;
+    if(phase===2&&lastPickPhase!==2){addWeftPick(1);pickCount++;}lastPickPhase=phase;
+    let rz=4;if(cycle>=0.7&&cycle<0.85)rz=4-((cycle-0.7)/0.15)*3;else if(cycle>=0.85&&cycle<1)rz=1+((cycle-0.85)/0.15)*3;reed.position.z=rz;
+    const hud=document.getElementById('hud3d');const ph=PHASES[Math.min(Math.floor(cycle*6),5)];if(hud)hud.innerHTML=`<strong>${cfg.weaveInfo.n} loom</strong><br><span style="opacity:.85;font-size:9px">${ph.n}</span><br><span style="opacity:.6;font-size:9px">${ph.d}</span><br><span style="opacity:.4;font-size:9px">Pick ${pickCount} · ${cfg.ppi} PPI</span>`;
+    renderer.render(scene,camera);
+  }loop();
+}
+
+// ── IDEAL SETUP (mobile) ──
+function renderIdealSetup(){
+  const p=document.getElementById('panel');if(!simData.cfg){p.innerHTML='<div class="empty"><p>Run simulation first.</p></div>';return;}
+  p.innerHTML=`<div style="margin-bottom:14px"><div style="font-size:15px;font-weight:700;margin-bottom:4px">Ideal weave setup</div><div style="font-size:12px;color:var(--text2);margin-bottom:14px">AI recommendations for sett, reed, tension</div><div class="btn-row"><button class="btn primary" id="ideal-btn" onclick="generateIdealM()">✨ Generate</button>${idealRecs?`<button class="btn" onclick="generateIdealM(true)">↻</button>`:''}</div></div>
+  ${idealRecs?renderIdealContentM():`<div class="empty"><div class="ei">✨</div><p>Tap Generate for AI recommendations.</p></div>`}`;
+}
+function renderIdealContentM(){
+  if(!idealRecs)return'';const rec=idealRecs,cfg=simData.cfg;
+  function dr(label,cur,ideal,unit='',hib=null){const c=String(cur),id=String(ideal);if(c===id)return`<tr><td style="color:var(--text2)">${label}</td><td>${c}${unit}</td><td style="color:var(--text3)">→</td><td>${id}${unit}</td></tr>`;const nc=parseFloat(c),ni=parseFloat(id);let better=null;if(!isNaN(nc)&&!isNaN(ni)&&hib!==null)better=hib?ni>nc:ni<nc;const col=better===null?'var(--blue)':better?'var(--lime)':'var(--amber)';return`<tr><td style="color:var(--text2)">${label}</td><td>${c}${unit}</td><td style="color:${col}">${better===null?'→':better?'↑':'↓'}</td><td style="color:${col};font-weight:700">${id}${unit}</td></tr>`;}
+  return`<div class="alert alert-info" style="margin-bottom:12px">${rec.summary||'Recommendations generated.'}</div>${rec.canApply!==false?`<button class="btn success full" onclick="applyIdealM()" style="margin-bottom:12px">✓ Apply</button>`:''}
+  <div class="card"><div class="card-title">Sett, reed &amp; tension</div><table class="ideal-diff-table"><tbody>${dr('EPI',cfg.epi,rec.epi||cfg.epi,'',null)}${dr('PPI',cfg.ppi,rec.ppi||cfg.ppi,'',null)}${dr('Reed',cfg.reed,rec.reed||cfg.reed,'',null)}${dr('Warp tension',cfg.warpTension,rec.warpTension||cfg.warpTension,'',null)}${dr('Beat-up',cfg.beatUp,rec.beatUp||cfg.beatUp,'',null)}</tbody></table></div>
+  ${rec.yarnRec?`<div class="card"><div class="card-title">Yarn recommendation</div><div style="font-size:12px;line-height:1.7">${rec.yarnRec}</div></div>`:''}
+  ${rec.reasoning?`<div class="card"><div class="card-title">Reasoning</div>${Array.isArray(rec.reasoning)?rec.reasoning.map(r=>`<div class="alert alert-info" style="margin-bottom:6px;font-size:11px"><strong>${r.param}:</strong> ${r.reason}</div>`).join(''):`<div style="font-size:12px;line-height:1.65">${rec.reasoning.replace(/\n/g,'<br>')}</div>`}</div>`:''}
+  ${rec.warnings?.length?rec.warnings.map(w=>`<div class="alert alert-warn" style="font-size:11px">${w}</div>`).join(''):''}`;
+}
+async function generateIdealM(force){
+  if(idealLoading)return;if(!apiKey){alert('Enter API key in Setup (⚙).');return;}if(!simData.cfg)return;
+  idealLoading=true;const btn=document.getElementById('ideal-btn');if(btn)btn.textContent='Generating...';
+  const cfg=simData.cfg,{risks,stats}=simData;
+  const prompt=`Weaving/loom specialist. Return ONLY JSON.\nSETUP: ${cfg.weaveInfo.n} (${cfg.weaveInfo.shafts} shafts), EPI ${cfg.epi}, PPI ${cfg.ppi}, reed ${cfg.reed} (${stats.endsPerDent} ends/dent), warp tension ${cfg.warpTension}, beat-up ${cfg.beatUp}\nWarp ${cfg.warp.fiber} Ne${cfg.warp.ne}, weft ${cfg.weft.fiber} Ne${cfg.weft.ne}\nProps: ${stats.gsm}g/m², cover ${stats.cover}%, drape ${stats.drape}%, strength ${stats.strength}%, max float ${stats.floatLen}\nRisks: broken ends ${risks.broken_ends}%, broken picks ${risks.broken_picks}%, floats ${risks.floats}%, reed marks ${risks.reed_marks}%, selvage ${risks.selvage}%\nReturn ONLY JSON: {"summary":"...","epi":N,"ppi":N,"reed":N,"warpTension":N,"beatUp":N,"yarnRec":"...","reasoning":[{"param":"...","reason":"..."}],"warnings":["..."],"canApply":true}`;
+  try{const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1200,system:'Weaving/loom specialist. Return ONLY valid JSON.',messages:[{role:'user',content:prompt}]})});const data=await resp.json();idealRecs=JSON.parse((data.content?.[0]?.text||'{}').replace(/```json|```/g,'').trim());}catch(e){idealRecs={summary:'Error: '+e.message,canApply:false};}
+  idealLoading=false;renderIdealSetup();
+}
+function applyIdealM(){if(!idealRecs)return;['epi','ppi','reed','warpTension','beatUp'].forEach(k=>{if(idealRecs[k]!==undefined&&idealRecs[k]!==null)machine[k]=idealRecs[k];});simulate();alert('Applied!');}
+
+// ── APPEARANCE (mobile) ──
+function renderAppearance(){
+  const p=document.getElementById('panel');if(!simData.cfg){p.innerHTML='<div class="empty"><p>Run simulation first.</p></div>';return;}
+  p.innerHTML=`<div class="section-title" style="margin-bottom:4px">Fabric appearance</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center"><label style="font-size:12px;color:var(--text2)">Light <input type="range" id="ap-light" min="0" max="360" value="45" style="width:70px;vertical-align:middle;accent-color:var(--indigo)" oninput="drawApSwatch()"></label><label style="font-size:12px;color:var(--text2)">Zoom <input type="range" id="ap-zoom" min="1" max="4" step="0.1" value="2" style="width:70px;vertical-align:middle;accent-color:var(--indigo)" oninput="drawApStruct()"></label></div>
+  <div style="margin-bottom:12px"><div style="font-size:11px;color:var(--text3);margin-bottom:6px">Technical weave</div><canvas id="ap-struct" class="main-canvas" style="height:200px"></canvas></div>
+  <div><div style="font-size:11px;color:var(--text3);margin-bottom:6px">Rendered swatch</div><canvas id="ap-swatch" class="main-canvas" style="height:200px"></canvas><div id="ap-info" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"></div></div>`;
+  setTimeout(()=>{drawApStruct();drawApSwatch();},30);
+}
+function drawApStruct(){
+  const canvas=document.getElementById('ap-struct');if(!canvas)return;const cfg=simData.cfg;if(!cfg)return;
+  const zoom=parseFloat(document.getElementById('ap-zoom')?.value||2);
+  const W=canvas.offsetWidth,H=200;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;canvas.style.height='200px';
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,W,H);
+  const n=Math.round(14/zoom*2),cell=Math.min(W,H)/n,ox=(W-cell*n)/2,oy=(H-cell*n)/2;
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){const x=ox+c*cell,y=oy+r*cell;if(weavePoint(cfg.weave,r,c)===1){ctx.fillStyle='#7F77DD';ctx.fillRect(x,y,cell-1,cell-1);}else{ctx.fillStyle='rgba(216,90,48,0.3)';ctx.fillRect(x,y,cell-1,cell-1);}}
+}
+function drawApSwatch(){
+  const canvas=document.getElementById('ap-swatch');if(!canvas)return;const cfg=simData.cfg;if(!cfg)return;
+  const W=canvas.offsetWidth,H=200;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;canvas.style.height='200px';
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  const lightA=(parseFloat(document.getElementById('ap-light')?.value||45)*Math.PI/180),lx=Math.cos(lightA),ly=Math.sin(lightA);
+  const warpCol=fiberColor(cfg.warp.fiber),weftColHex=fiberColor(cfg.weft.fiber);
+  const SHEEN={cotton:0.08,polyester:0.55,wool:0.04,silk:0.7,linen:0.1,nylon:0.5,viscose:0.45,acrylic:0.3};
+  const warpSheen=SHEEN[cfg.warp.fiber]||0.2,weftSheen=SHEEN[cfg.weft.fiber]||0.2;
+  ctx.fillStyle='#161a26';ctx.fillRect(0,0,W,H);
+  const cols=Math.min(36,Math.round(cfg.epi/3.5)),rows=Math.min(30,Math.round(cfg.ppi/3.5)),cW=W/cols,cH=H/rows;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=c*cW,y=r*cH;const warpUp=weavePoint(cfg.weave,r,c)===1;
+    if(warpUp){const nx=-Math.sin(c*0.5)*0.6,ny=0.8,ld=Math.max(0,nx*lx+ny*ly);const br=Math.min(1,0.35+ld*0.5+warpSheen*Math.pow(Math.max(0,ld),10));const rgb=hexToRgb(warpCol).split(',').map(Number);ctx.fillStyle=`rgb(${Math.round(rgb[0]*br)},${Math.round(rgb[1]*br)},${Math.round(rgb[2]*br)})`;ctx.fillRect(x,y,cW+0.5,cH+0.5);ctx.fillStyle='rgba(0,0,0,0.18)';ctx.fillRect(x,y,cW*0.18,cH);}
+    else{const nx=Math.sin(r*0.5)*0.6,ny=0.8,ld=Math.max(0,nx*lx+ny*ly);const br=Math.min(1,0.35+ld*0.5+weftSheen*Math.pow(Math.max(0,ld),10));const rgb=hexToRgb(weftColHex).split(',').map(Number);ctx.fillStyle=`rgb(${Math.round(rgb[0]*br*0.82)},${Math.round(rgb[1]*br*0.82)},${Math.round(rgb[2]*br*0.82)})`;ctx.fillRect(x,y,cW+0.5,cH+0.5);ctx.fillStyle='rgba(0,0,0,0.18)';ctx.fillRect(x,y,cW,cH*0.18);}
+  }
+  const vig=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.33,W/2,H/2,Math.min(W,H)*0.68);vig.addColorStop(0,'rgba(0,0,0,0)');vig.addColorStop(1,'rgba(0,0,0,0.4)');ctx.fillStyle=vig;ctx.fillRect(0,0,W,H);
+  const info=document.getElementById('ap-info');
+  if(info)info.innerHTML=[`${cfg.weaveInfo.n}`,`${cfg.epi}×${cfg.ppi}`,`${simData.stats.gsm} g/m²`,`drape ${simData.stats.drape}%`].map(t=>`<span style="background:var(--bg3);font-size:10px;padding:4px 8px;border-radius:5px">${t}</span>`).join('');
+}
+
+// ── AI (mobile) ──
+function renderAI(){
+  const p=document.getElementById('panel');
+  p.innerHTML=`<div class="ai-sug-row"><div class="ai-sug" onclick="triggerAIM('Why am I getting broken warp ends and how do I fix it?')">Broken ends</div><div class="ai-sug" onclick="triggerAIM('How do I eliminate reed marks?')">Reed marks</div><div class="ai-sug" onclick="triggerAIM('What EPI and reed for this warp yarn?')">Sett &amp; reed</div><div class="ai-sug" onclick="triggerAIM('Setup for durable denim with good drape?')">Denim</div></div>
+  <div class="ai-messages" id="ai-msgs">${aiMessages.map(m=>`<div class="ai-msg ${m.role}">${m.content.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</div>`).join('')}</div>
+  <div class="ai-input-wrap"><button class="btn" style="font-size:11px;padding:7px 12px;margin-bottom:8px;border-radius:20px" onclick="injectCtxM()">📋 Send setup</button><div class="ai-input-row"><input type="text" id="ai-inp" placeholder="Ask about weave, sett, reed, tension..." onkeydown="if(event.key==='Enter')sendAIM()"><button class="ai-send" onclick="sendAIM()">↑</button></div></div>`;
+  scrollAIM();
+}
+function scrollAIM(){setTimeout(()=>{const m=document.getElementById('ai-msgs');if(m)m.scrollTop=m.scrollHeight;},50);}
+function injectCtxM(){if(!simData.cfg)return;const{cfg,risks,stats}=simData;const inp=document.getElementById('ai-inp');if(inp)inp.value=`Setup: ${cfg.weaveInfo.n} (${cfg.weaveInfo.shafts} shafts), EPI ${cfg.epi}, PPI ${cfg.ppi}, reed ${cfg.reed} (${stats.endsPerDent} ends/dent), warp tension ${cfg.warpTension}, beat-up ${cfg.beatUp}. Warp ${cfg.warp.fiber} Ne${cfg.warp.ne}, weft ${cfg.weft.fiber} Ne${cfg.weft.ne}. Risks: broken ends ${risks.broken_ends}%, broken picks ${risks.broken_picks}%, floats ${risks.floats}%, reed marks ${risks.reed_marks}%. Please analyze.`;}
+function triggerAIM(msg){const inp=document.getElementById('ai-inp');if(inp)inp.value=msg;sendAIM();}
+async function sendAIM(){
+  const inp=document.getElementById('ai-inp');if(!inp)return;const msg=inp.value.trim();if(!msg||aiLoading)return;if(!apiKey){alert('Enter API key in Setup (⚙).');return;}
+  inp.value='';aiMessages.push({role:'user',content:msg});aiLoading=true;const cfg=simData.cfg;
+  const ctxStr=cfg?`\n\nSetup: ${cfg.weaveInfo.n}, EPI ${cfg.epi}, PPI ${cfg.ppi}, reed ${cfg.reed}, warp ${cfg.warp.fiber} Ne${cfg.warp.ne}, weft ${cfg.weft.fiber} Ne${cfg.weft.ne}, warp tension ${cfg.warpTension}, beat-up ${cfg.beatUp}.`:'';
+  const msgEl=document.createElement('div');msgEl.className='ai-msg assistant loading';msgEl.textContent='Analyzing…';const m=document.getElementById('ai-msgs');if(m){m.appendChild(msgEl);scrollAIM();}
+  try{const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,system:`You are a weaving and loom engineering specialist. Expert in weave structures, weave drafts, sett (EPI/PPI), reed/sley, warp tension, beat-up, and weave defects (broken ends/picks, reed marks, floats, selvage). Give precise, actionable answers with specific values. Keep concise for mobile.${ctxStr}`,messages:aiMessages})});const data=await resp.json();aiMessages.push({role:'assistant',content:data.content?.[0]?.text||'Unable to get response.'});}catch(e){aiMessages.push({role:'assistant',content:'Error: '+e.message});}
+  aiLoading=false;renderAI();
+}
+
+// ── EXPORT (mobile) ──
+function renderExport(){
+  const p=document.getElementById('panel');if(!simData.cfg){p.innerHTML='<div class="empty"><p>Run simulation first.</p></div>';return;}
+  const{cfg,risks,stats}=simData;const date=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  const maxR=Math.max(...Object.values(risks)),status=maxR>60?'CRITICAL':maxR>35?'REVIEW REQUIRED':'APPROVED',sc=maxR>60?'#c0392b':maxR>35?'#d68910':'#1e8449';
+  p.innerHTML=`<div class="btn-row"><button class="btn success" onclick="printReportM()">🖨 Print/PDF</button><button class="btn" onclick="copyReportM()">📋 Copy</button></div>
+  <div class="exp-preview" id="exp-preview">
+    <div style="border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div style="font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#888;margin-bottom:3px">Weaving R&D</div><h1>${cfg.weaveInfo.n} · ${cfg.epi}×${cfg.ppi}</h1><div style="font-size:9px;color:#888;margin-top:2px">${date}</div></div><div style="text-align:right"><div style="font-size:8px;color:#888;margin-bottom:3px">Status</div><div style="background:${sc}22;color:${sc};font-size:9px;font-weight:bold;padding:4px 8px;border-radius:4px;border:1px solid ${sc}44">${status}</div></div></div>
+    <h2>Weave &amp; sett</h2><table class="exp-table">${[['Weave',cfg.weaveInfo.n],['Shafts',cfg.weaveInfo.shafts],['EPI',cfg.epi],['PPI',cfg.ppi],['Reed',cfg.reed+' dents/in'],['Ends/dent',stats.endsPerDent],['Warp tension',cfg.warpTension],['Beat-up',cfg.beatUp]].map(([l,v])=>`<tr><td style="color:#555">${l}</td><td>${v}</td></tr>`).join('')}</table>
+    <h2>Yarns</h2><table class="exp-table">${[['Warp',cfg.warp.fiber+' Ne'+cfg.warp.ne+' (Ø'+cfg.warp.diam+'mm)'],['Weft',cfg.weft.fiber+' Ne'+cfg.weft.ne+' (Ø'+cfg.weft.diam+'mm)']].map(([l,v])=>`<tr><td style="color:#555">${l}</td><td>${v}</td></tr>`).join('')}</table>
+    <h2>Properties</h2><table class="exp-table">${[['Weight',stats.gsm+' g/m²'],['Cover',stats.cover+'%'],['Thickness',stats.thickness+' mm'],['Drape',stats.drape+'%'],['Strength',stats.strength+'%'],['Max float',stats.floatLen+' threads']].map(([l,v])=>`<tr><td style="color:#555">${l}</td><td>${v}</td></tr>`).join('')}</table>
+    <h2>Defect risks</h2>${Object.entries(risks).map(([k,v])=>{const c=v>60?'#c0392b':v>35?'#d68910':'#1e8449';const l=v>60?'HIGH':v>35?'MEDIUM':'LOW';return`<div style="display:flex;align-items:center;gap:6px;margin-bottom:5px"><span style="font-size:9px;color:#555;width:120px;flex-shrink:0">${RLBLS[k]}</span><div style="flex:1;height:5px;background:#eee;border-radius:3px;overflow:hidden"><div style="width:${v}%;height:100%;background:${c}"></div></div><span style="font-size:9px;font-weight:bold;color:${c};width:50px;text-align:right">${l} ${v}%</span></div>`;}).join('')}
+    <div style="margin-top:12px;padding:8px 10px;background:#f8f8f6;border-left:2px solid #aaa;font-size:9px;color:#555;line-height:1.6">Simulated. Validate jamming sett and warp break rate on-loom before bulk production.</div>
+  </div>`;
+}
+function printReportM(){const el=document.getElementById('exp-preview');if(!el)return;const w=window.open('','_blank');w.document.write(`<!DOCTYPE html><html><head><title>Weave Report</title><style>body{font-family:Georgia,serif;margin:24px;color:#111;font-size:11px}h1{font-size:18px}h2{font-size:10px;text-transform:uppercase;border-bottom:1px solid #ddd;padding-bottom:3px;margin:12px 0 6px;color:#555}table{width:100%;border-collapse:collapse}td{padding:2px 0}td:last-child{text-align:right;font-weight:bold}@media print{body{margin:0}@page{margin:15mm}}</style></head><body>${el.outerHTML}<script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();}
+function copyReportM(){if(!simData.cfg)return;const{cfg,risks,stats}=simData;const text=`WEAVING R&D REPORT\n${new Date().toLocaleDateString()}\n\nWEAVE: ${cfg.weaveInfo.n} (${cfg.weaveInfo.shafts} shafts)\nSETT: ${cfg.epi} EPI × ${cfg.ppi} PPI | Reed ${cfg.reed} (${stats.endsPerDent} ends/dent)\nTENSION: warp ${cfg.warpTension} | beat-up ${cfg.beatUp}\n\nWARP: ${cfg.warp.fiber} Ne${cfg.warp.ne}\nWEFT: ${cfg.weft.fiber} Ne${cfg.weft.ne}\n\nPROPS: ${stats.gsm}g/m² | cover ${stats.cover}% | drape ${stats.drape}% | strength ${stats.strength}% | max float ${stats.floatLen}\n\nRISKS:\n${Object.entries(risks).map(([k,v])=>`  ${RLBLS[k]}: ${v}% (${v>60?'HIGH':v>35?'MED':'LOW'})`).join('\n')}`;navigator.clipboard.writeText(text).then(()=>alert('Copied!')).catch(()=>alert('Copy failed.'));}
+
+// ── INIT ──
+applyPresetM('shirting');
+</script></body></html>

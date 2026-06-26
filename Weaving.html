@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weaving R&D Platform — Loom & Weave Simulator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg0:#0f1117;--bg1:#181c26;--bg2:#1f2535;--bg3:#252d3d;--bg4:#2e3850;
+  --border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.18);
+  --text1:#e8ecf5;--text2:#9aa3b8;--text3:#5c6680;
+  --indigo:#6366D9;--warp:#7F77DD;--weft:#D85A30;--green:#1D9E75;--pink:#D4537E;--gold:#C9A03B;
+  --amber:#EF9F27;--red:#E24B4A;--lime:#639922;--blue:#378ADD;
+  --indigo-bg:rgba(99,102,217,0.18);--warp-bg:rgba(127,119,221,0.18);
+  --weft-bg:rgba(216,90,48,0.18);--red-bg:rgba(226,75,74,0.18);
+  --amber-bg:rgba(239,159,39,0.18);--lime-bg:rgba(99,153,34,0.18);--blue-bg:rgba(55,138,221,0.18);--green-bg:rgba(29,158,117,0.18);
+  --radius:8px;--radius-lg:12px;
+  --font:-apple-system,'Segoe UI',system-ui,sans-serif;--font-mono:'Cascadia Code','Fira Code',monospace;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font);font-size:13px;color:var(--text1);background:var(--bg0);display:flex;flex-direction:column}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+#titlebar{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--bg1);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap;min-height:46px}
+#titlebar .logo{font-size:14px;font-weight:600;letter-spacing:-.02em}
+#titlebar .logo span{color:var(--indigo)}
+.tb-sep{width:1px;height:18px;background:var(--border);margin:0 4px}
+select.tb-sel{font-size:12px;padding:4px 8px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text1);cursor:pointer}
+select.tb-sel:hover{border-color:var(--indigo)}
+button.tb-btn{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:5px 11px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text1);cursor:pointer;transition:all .15s;white-space:nowrap}
+button.tb-btn:hover{border-color:var(--indigo);background:var(--indigo-bg);color:var(--indigo)}
+button.tb-btn.accent{background:var(--indigo-bg);border-color:var(--indigo);color:var(--indigo)}
+button.tb-btn.success{background:var(--lime-bg);border-color:var(--lime);color:#8bca3d}
+button.tb-btn.danger-btn{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+.tb-spacer{flex:1}
+.api-key-row{display:flex;align-items:center;gap:6px}
+.api-key-row input{font-size:11px;padding:4px 8px;width:200px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text1);font-family:var(--font-mono)}
+.api-key-row input::placeholder{color:var(--text3)}
+.api-key-row label{font-size:11px;color:var(--text2)}
+#main{display:flex;flex:1;overflow:hidden}
+#sidebar{width:270px;min-width:230px;background:var(--bg1);border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0;display:flex;flex-direction:column}
+.sb-section{padding:12px 14px;border-bottom:1px solid var(--border)}
+.sb-section h3{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:10px}
+.field{margin-bottom:9px}
+.field label{display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:3px}
+.field label .val{font-weight:600;color:var(--text1)}
+.field input[type=range]{width:100%;accent-color:var(--indigo);cursor:pointer}
+.field select,.field input[type=number]{width:100%;font-size:12px;padding:5px 8px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text1);cursor:pointer}
+.field select:hover,.field select:focus{border-color:var(--indigo);outline:none}
+#content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#tabs{display:flex;background:var(--bg1);border-bottom:1px solid var(--border);flex-shrink:0;overflow-x:auto}
+#tabs::-webkit-scrollbar{height:0}
+.tab{padding:10px 16px;font-size:12px;cursor:pointer;white-space:nowrap;color:var(--text2);border-bottom:2px solid transparent;transition:all .15s;user-select:none}
+.tab:hover{color:var(--text1)}
+.tab.on{color:var(--indigo);border-bottom-color:var(--indigo);font-weight:500}
+#panel{flex:1;overflow-y:auto;padding:16px}
+#panel::-webkit-scrollbar{width:6px}
+#panel::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:10px 14px}
+.stat-card .n{font-size:22px;font-weight:600;line-height:1.1}
+.stat-card .l{font-size:11px;color:var(--text2);margin-top:3px}
+canvas.main-canvas{display:block;border-radius:var(--radius-lg);border:1px solid var(--border);background:#0a0e1a}
+.canvas-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.legend-line{width:18px;height:3px;border-radius:2px;flex-shrink:0}
+.risk-row{margin-bottom:12px}
+.risk-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:12px}
+.risk-track{height:7px;border-radius:4px;background:var(--bg3);overflow:hidden}
+.risk-fill{height:100%;border-radius:4px;transition:width .5s ease}
+.badge{display:inline-block;font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px;border:1px solid}
+.badge-ok{background:var(--lime-bg);color:#8bca3d;border-color:var(--lime)}
+.badge-warn{background:var(--amber-bg);color:var(--amber);border-color:var(--amber)}
+.badge-danger{background:var(--red-bg);color:var(--red);border-color:var(--red)}
+.badge-info{background:var(--blue-bg);color:var(--blue);border-color:var(--blue)}
+.badge-indigo{background:var(--indigo-bg);color:var(--indigo);border-color:var(--indigo)}
+.alert{padding:10px 14px;border-radius:var(--radius);font-size:12px;line-height:1.6;margin-bottom:8px;border-left:3px solid}
+.alert-danger{background:var(--red-bg);color:#f5a5a5;border-color:var(--red)}
+.alert-warn{background:var(--amber-bg);color:var(--amber);border-color:var(--amber)}
+.alert-ok{background:var(--lime-bg);color:#8bca3d;border-color:var(--lime)}
+.alert-info{background:var(--blue-bg);color:#89bfee;border-color:var(--blue)}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.lib-card{border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px;background:var(--bg2);transition:all .15s}
+.lib-card.selected{border:2px solid var(--indigo)}
+.lib-card-name{font-size:12px;font-weight:600;margin-top:8px}
+.lib-card-sub{font-size:11px;color:var(--text2);margin-top:2px}
+.lib-card-badges{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
+.lib-card canvas{width:100%;height:90px;border-radius:6px;border:1px solid var(--border)}
+.lib-card-actions{display:flex;gap:5px;margin-top:10px}
+.lib-card-actions button{flex:1;font-size:10px;padding:4px 6px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .12s}
+.lib-card-actions button:hover{border-color:var(--indigo);color:var(--indigo)}
+.lib-card-actions button.del:hover{border-color:var(--red);color:var(--red)}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.compare-card{border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;background:var(--bg2)}
+.compare-card h4{font-size:13px;font-weight:600;margin-bottom:6px}
+.compare-table{width:100%;font-size:11px;border-collapse:collapse;margin-top:10px}
+.compare-table td{padding:3px 0}
+.compare-table td:last-child{text-align:right;font-weight:600}
+.better{color:var(--lime)!important}.worse{color:var(--red)!important}
+.viz3d-wrap{position:relative;border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--border)}
+.viz3d-hud{position:absolute;top:10px;left:10px;background:rgba(10,14,26,0.82);color:var(--text1);font-size:11px;padding:8px 12px;border-radius:var(--radius);line-height:1.8;pointer-events:none;border:1px solid var(--border);max-width:280px}
+.viz3d-hud strong{color:var(--indigo)}
+.viz3d-legend{position:absolute;bottom:10px;left:10px;background:rgba(10,14,26,0.82);color:var(--text2);font-size:10px;padding:7px 10px;border-radius:var(--radius);line-height:1.8;pointer-events:none;border:1px solid var(--border)}
+.viz3d-hint{position:absolute;bottom:10px;right:10px;background:rgba(10,14,26,0.7);color:var(--text3);font-size:10px;padding:5px 9px;border-radius:var(--radius);pointer-events:none}
+.viz3d-controls{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--bg1);border-top:1px solid var(--border);flex-wrap:wrap}
+.viz3d-controls label{font-size:11px;color:var(--text2);display:flex;align-items:center;gap:5px}
+.viz3d-controls input[type=range]{width:80px;accent-color:var(--indigo)}
+.viz3d-controls input[type=checkbox]{accent-color:var(--indigo)}
+.ai-wrap{display:flex;flex-direction:column;height:calc(100vh - 180px);min-height:400px}
+.ai-messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:8px}
+.ai-msg{padding:10px 14px;border-radius:var(--radius-lg);font-size:12px;line-height:1.7;max-width:85%}
+.ai-msg.user{background:var(--indigo-bg);border:1px solid rgba(99,102,217,0.3);color:#c0c2f0;align-self:flex-end}
+.ai-msg.assistant{background:var(--bg2);border:1px solid var(--border);color:var(--text1);align-self:flex-start}
+.ai-msg.loading{opacity:.6}
+.ai-input-row{display:flex;gap:8px;margin-top:12px;flex-shrink:0}
+.ai-input-row input{flex:1;font-size:12px;padding:8px 12px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text1);outline:none}
+.ai-input-row input:focus{border-color:var(--indigo)}
+.ai-input-row button{font-size:12px;padding:8px 14px;border:1px solid var(--indigo);border-radius:var(--radius);background:var(--indigo-bg);color:var(--indigo);cursor:pointer}
+.ai-input-row button:hover{background:var(--indigo);color:#fff}
+.ai-ctx-btn{font-size:11px;padding:4px 9px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text2);cursor:pointer;margin-top:6px;display:inline-block}
+.ai-ctx-btn:hover{border-color:var(--warp);color:var(--warp)}
+.ai-suggestions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ai-sug{font-size:11px;padding:4px 9px;border:1px solid var(--border2);border-radius:20px;background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .12s}
+.ai-sug:hover{border-color:var(--indigo);color:var(--indigo);background:var(--indigo-bg)}
+.export-preview{background:#fff;color:#111;border-radius:var(--radius-lg);padding:32px;font-family:Georgia,serif;max-width:720px;margin:0 auto;border:1px solid var(--border)}
+.export-preview h1{font-size:22px;font-weight:bold;color:#111}
+.export-preview h2{font-size:14px;font-weight:bold;color:#333;border-bottom:1px solid #ddd;padding-bottom:4px;margin:16px 0 8px;text-transform:uppercase;letter-spacing:.06em}
+.export-preview table{width:100%;font-size:11px;border-collapse:collapse}
+.export-preview td{padding:3px 0}
+.export-preview td:last-child{text-align:right;font-weight:bold}
+.export-actions{display:flex;gap:10px;margin-bottom:16px;align-items:center}
+.stress-controls{display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.stress-controls label{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px}
+.stress-legend-bar{display:flex;height:12px;border-radius:4px;overflow:hidden;width:160px;margin-right:4px}
+.stress-seg{flex:1}
+.empty-state{text-align:center;padding:60px 20px;color:var(--text3)}
+.empty-state .icon{font-size:40px;margin-bottom:10px}
+.empty-state p{font-size:13px;margin-top:6px}
+.section-heading{font-size:13px;font-weight:600;margin-bottom:12px}
+.section-sub{font-size:11px;color:var(--text2);margin-bottom:14px}
+.divider{height:1px;background:var(--border);margin:14px 0}
+.chart-container{position:relative;height:220px;margin-top:14px}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:var(--bg1)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.yarn-card{border-radius:8px;margin-bottom:10px;overflow:hidden;border:1px solid}
+.yarn-header{padding:7px 10px;font-size:12px;font-weight:600}
+.yarn-body{padding:10px;background:var(--bg2)}
+</style>
+</head>
+<body>
+<h2 class="sr-only">Weaving R&D Platform — loom and weave simulator with weave drafts, drawdown, threading/tie-up/treadling, reed setup, AI analysis, 3D loom cycle, and weave defect risk scoring</h2>
+<div id="titlebar">
+  <div class="logo">Weaving <span>R&D</span></div>
+  <div class="tb-sep"></div>
+  <select class="tb-sel" id="preset-main">
+    <option value="shirting">Cotton shirting (plain)</option>
+    <option value="denim">Denim (3/1 twill)</option>
+    <option value="poplin">Poplin (plain)</option>
+    <option value="twill_suiting">Wool suiting (2/2 twill)</option>
+    <option value="satin_drapery">Satin drapery</option>
+    <option value="sheeting">Cotton sheeting</option>
+    <option value="custom">Custom</option>
+  </select>
+  <button class="tb-btn" onclick="simulate()">&#9654; Simulate</button>
+  <button class="tb-btn accent" onclick="saveToLibrary()">&#9673; Save</button>
+  <button class="tb-btn success" onclick="showTab('export')">&#8595; Export PDF</button>
+  <button class="tb-btn" onclick="showTab('viz3d')">&#9680; 3D Loom</button>
+  <div class="tb-spacer"></div>
+  <div class="api-key-row">
+    <label>AI key:</label>
+    <input type="password" id="api-key" placeholder="sk-ant-..." autocomplete="off">
+    <button class="tb-btn" onclick="showTab('ai')">&#129504; AI</button>
+  </div>
+</div>
+<div id="main">
+<div id="sidebar">
+  <div class="sb-section">
+    <h3>Weave structure</h3>
+    <div class="field">
+      <label>Weave type</label>
+      <select id="weave" onchange="machine.weave=this.value;mc();onWeaveChange();sim()">
+        <option value="plain">Plain weave</option>
+        <option value="twill_2_1">2/1 Twill</option>
+        <option value="twill_2_2">2/2 Twill</option>
+        <option value="twill_3_1">3/1 Twill (denim)</option>
+        <option value="satin_5">5-end Satin</option>
+        <option value="satin_8">8-end Satin</option>
+        <option value="basket_2">2/2 Basket</option>
+        <option value="herringbone">Herringbone</option>
+      </select>
+    </div>
+    <div id="weave-desc" style="font-size:10px;color:var(--text3);padding:6px 8px;background:var(--bg3);border-radius:5px;line-height:1.5"></div>
+    <div style="font-size:10px;color:var(--text2);margin-top:8px;display:flex;justify-content:space-between"><span>Shafts needed:</span><span id="shaft-count" style="color:var(--indigo);font-weight:600">2</span></div>
+  </div>
+  <div class="sb-section">
+    <h3>Sett &amp; reed</h3>
+    <div class="field"><label>Warp ends/inch (EPI) <span class="val" id="v-epi">110</span></label><input type="range" id="epi" min="20" max="200" step="2" value="110" oninput="sv('epi');machine.epi=parseInt(this.value);mc();sim()"></div>
+    <div class="field"><label>Weft picks/inch (PPI) <span class="val" id="v-ppi">90</span></label><input type="range" id="ppi" min="20" max="200" step="2" value="90" oninput="sv('ppi');machine.ppi=parseInt(this.value);mc();sim()"></div>
+    <div class="field"><label>Reed (dents/inch) <span class="val" id="v-reed">14</span></label><input type="range" id="reed" min="6" max="24" step="1" value="14" oninput="sv('reed');machine.reed=parseInt(this.value);mc();sim()"></div>
+    <div style="font-size:10px;color:var(--text2);display:flex;justify-content:space-between;padding:4px 8px;background:var(--bg3);border-radius:5px"><span>Ends per dent:</span><span id="epd" style="color:var(--text1);font-weight:600">8</span></div>
+  </div>
+  <div class="sb-section">
+    <h3>Warp yarn (lengthwise)</h3>
+    <div class="yarn-card" style="border-color:var(--warp)">
+      <div class="yarn-header" style="background:var(--warp-bg);color:var(--warp)">Warp</div>
+      <div class="yarn-body">
+        <div style="font-size:10px;color:var(--text3);margin-bottom:3px">Fiber</div>
+        <select id="warp-fiber" onchange="mc();const fd=FIBER_DEFAULTS[this.value];warpYarn={...warpYarn,...fd,fiber:this.value};updateYarnReadout();sim()" style="width:100%;font-size:11px;padding:4px 6px;border:1px solid var(--border2);border-radius:5px;background:var(--bg3);color:var(--text1);margin-bottom:6px">
+          <option value="cotton">Cotton</option><option value="polyester">Polyester</option><option value="wool">Wool</option><option value="silk">Silk</option><option value="linen">Linen</option><option value="nylon">Nylon</option><option value="viscose">Viscose</option><option value="acrylic">Acrylic</option>
+        </select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">
+          <div><div style="font-size:9px;color:var(--text3);margin-bottom:2px">Count (Ne)</div><input type="number" id="warp-ne" min="2" max="120" value="40" style="width:100%;font-size:11px;padding:4px 5px;border:1px solid var(--border2);border-radius:5px;background:var(--bg3);color:var(--text1)" oninput="mc();warpYarn.ne=parseFloat(this.value)||40;updateYarnReadout();sim()"></div>
+          <div style="background:var(--bg3);border-radius:5px;padding:5px 7px"><div style="font-size:9px;color:var(--text3)">Ø</div><div style="font-size:12px;font-weight:600" id="warp-diam">0.13mm</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="sb-section">
+    <h3>Weft yarn (crosswise / filling)</h3>
+    <div class="yarn-card" style="border-color:var(--weft)">
+      <div class="yarn-header" style="background:var(--weft-bg);color:var(--weft)">Weft</div>
+      <div class="yarn-body">
+        <div style="font-size:10px;color:var(--text3);margin-bottom:3px">Fiber</div>
+        <select id="weft-fiber" onchange="mc();const fd=FIBER_DEFAULTS[this.value];weftYarn={...weftYarn,...fd,fiber:this.value};updateYarnReadout();sim()" style="width:100%;font-size:11px;padding:4px 6px;border:1px solid var(--border2);border-radius:5px;background:var(--bg3);color:var(--text1);margin-bottom:6px">
+          <option value="cotton">Cotton</option><option value="polyester">Polyester</option><option value="wool">Wool</option><option value="silk">Silk</option><option value="linen">Linen</option><option value="nylon">Nylon</option><option value="viscose">Viscose</option><option value="acrylic">Acrylic</option>
+        </select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">
+          <div><div style="font-size:9px;color:var(--text3);margin-bottom:2px">Count (Ne)</div><input type="number" id="weft-ne" min="2" max="120" value="40" style="width:100%;font-size:11px;padding:4px 5px;border:1px solid var(--border2);border-radius:5px;background:var(--bg3);color:var(--text1)" oninput="mc();weftYarn.ne=parseFloat(this.value)||40;updateYarnReadout();sim()"></div>
+          <div style="background:var(--bg3);border-radius:5px;padding:5px 7px"><div style="font-size:9px;color:var(--text3)">Ø</div><div style="font-size:12px;font-weight:600" id="weft-diam">0.13mm</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="sb-section">
+    <h3>Loom tension</h3>
+    <div class="field"><label>Warp tension <span class="val" id="v-warpTension">55</span></label><input type="range" id="warpTension" min="20" max="90" step="1" value="55" oninput="sv('warpTension');machine.warpTension=parseInt(this.value);mc();sim()"></div>
+    <div class="field"><label>Beat-up force <span class="val" id="v-beatUp">55</span></label><input type="range" id="beatUp" min="20" max="90" step="1" value="55" oninput="sv('beatUp');machine.beatUp=parseInt(this.value);mc();sim()"></div>
+  </div>
+  <div class="sb-section" style="border-bottom:none">
+    <h3>Quick presets</h3>
+    <div style="display:flex;flex-direction:column;gap:5px">
+      <button class="tb-btn" style="justify-content:center" onclick="applyPreset('shirting')">Cotton shirting</button>
+      <button class="tb-btn" style="justify-content:center" onclick="applyPreset('denim')">Denim 3/1</button>
+      <button class="tb-btn" style="justify-content:center" onclick="applyPreset('twill_suiting')">Wool suiting</button>
+      <button class="tb-btn" style="justify-content:center" onclick="applyPreset('satin_drapery')">Satin drapery</button>
+    </div>
+  </div>
+</div>
+<div id="content">
+  <div id="tabs">
+    <div class="tab on" onclick="showTab('fabric',this)">Fabric</div>
+    <div class="tab" onclick="showTab('draft',this)">Weave draft</div>
+    <div class="tab" onclick="showTab('drawdown',this)">Drawdown</div>
+    <div class="tab" onclick="showTab('stress',this)">Stress map</div>
+    <div class="tab" onclick="showTab('risks',this)">Risk analysis</div>
+    <div class="tab" onclick="showTab('library',this)">Library</div>
+    <div class="tab" onclick="showTab('compare',this)">Compare</div>
+    <div class="tab" onclick="showTab('viz3d',this)">3D loom</div>
+    <div class="tab" onclick="showTab('idealsetup',this)">&#9881; Ideal setup</div>
+    <div class="tab" onclick="showTab('appearance',this)">&#127968; Appearance</div>
+    <div class="tab" onclick="showTab('ai',this)">AI analysis</div>
+    <div class="tab" onclick="showTab('export',this)">Export</div>
+  </div>
+  <div id="panel"></div>
+</div>
+</div>
+<script>
+// ══════════════════════════════════════════════════════════════
+//  WEAVING — ENGINE
+// ══════════════════════════════════════════════════════════════
+// Weave structures define the interlacement. Each has a function to generate
+// the drawdown grid (1 = warp up / warp shows, 0 = weft shows) given dimensions.
+const WEAVES={
+  plain:    {n:'Plain weave',shafts:2,desc:'Simplest, strongest interlacing — over one, under one. Maximum interlacements, firm and stable.'},
+  twill_2_1:{n:'2/1 Twill',shafts:3,desc:'Diagonal rib. Warp floats over two, under one. Softer drape than plain.'},
+  twill_2_2:{n:'2/2 Twill',shafts:4,desc:'Balanced diagonal (denim, gabardine). Over two, under two. Good drape and density.'},
+  twill_3_1:{n:'3/1 Twill',shafts:4,desc:'Warp-faced twill (denim face). Strong diagonal, warp dominant.'},
+  satin_5:  {n:'5-end Satin',shafts:5,desc:'Smooth, lustrous face with long floats and few interlacements. Weft satin = sateen.'},
+  satin_8:  {n:'8-end Satin',shafts:8,desc:'Very smooth, high-luster. Long floats, delicate, used for fine fabrics.'},
+  basket_2: {n:'2/2 Basket',shafts:2,desc:'Plain variant — two ends and picks woven as one. Soft, looser than plain.'},
+  herringbone:{n:'Herringbone',shafts:4,desc:'Reversing twill creating a V/zigzag. Decorative, used in suiting.'},
+};
+const WKEYS=Object.keys(WEAVES);
+
+const WARP_C='#7F77DD', WEFT_C='#D85A30';  // warp purple, weft coral
+const HC=['#7F77DD','#1D9E75','#D85A30','#D4537E','#C9A03B','#378ADD','#E0556F','#46B89A'];  // harness colors
+
+const PHASES=[
+  {n:'1. Shed open',d:'Selected harnesses lift, raising their warp ends to form the shed (the opening).'},
+  {n:'2. Pick insertion',d:'The shuttle/rapier carries the weft yarn through the open shed across the warp.'},
+  {n:'3. Beat-up',d:'The reed swings forward, pushing the new weft pick firmly against the fell of the cloth.'},
+  {n:'4. Shed change',d:'Harnesses return and the next combination lifts, locking the just-laid pick in place.'},
+  {n:'5. Take-up',d:'Woven cloth is wound onto the cloth beam; warp is let off from the warp beam.'},
+  {n:'6. Repeat',d:'The treadling sequence advances to the next pick, building the weave pattern.'},
+];
+
+const FIBER_DENSITY={cotton:1.52,polyester:1.38,wool:1.31,silk:1.34,linen:1.5,nylon:1.14,viscose:1.52,acrylic:1.18};
+const FIBER_LABEL={cotton:'Cotton',polyester:'Polyester',wool:'Wool',silk:'Silk',linen:'Linen',nylon:'Nylon',viscose:'Viscose',acrylic:'Acrylic'};
+const FIBER_DEFAULTS={
+  cotton:   {ne:30,twist:18,tenacity:2.5,elongation:7,hairiness:5},
+  polyester:{ne:30,twist:0, tenacity:4.0,elongation:25,hairiness:1},
+  wool:     {ne:24,twist:14,tenacity:1.4,elongation:35,hairiness:8},
+  silk:     {ne:60,twist:8, tenacity:4.0,elongation:20,hairiness:1},
+  linen:    {ne:20,twist:12,tenacity:5.5,elongation:3,hairiness:6},
+  nylon:    {ne:40,twist:0, tenacity:4.5,elongation:28,hairiness:1},
+  viscose:  {ne:30,twist:10,tenacity:2.2,elongation:20,hairiness:3},
+  acrylic:  {ne:28,twist:14,tenacity:2.4,elongation:35,hairiness:6},
+};
+
+const PRESETS={
+  shirting:{weave:'plain',epi:110,ppi:90,reed:14,warpTension:55,beatUp:55,
+    warp:{fiber:'cotton',ne:40},weft:{fiber:'cotton',ne:40}},
+  denim:{weave:'twill_3_1',epi:68,ppi:54,reed:12,warpTension:70,beatUp:70,
+    warp:{fiber:'cotton',ne:10},weft:{fiber:'cotton',ne:7}},
+  poplin:{weave:'plain',epi:130,ppi:70,reed:16,warpTension:60,beatUp:60,
+    warp:{fiber:'cotton',ne:50},weft:{fiber:'cotton',ne:40}},
+  twill_suiting:{weave:'twill_2_2',epi:80,ppi:72,reed:13,warpTension:62,beatUp:58,
+    warp:{fiber:'wool',ne:28},weft:{fiber:'wool',ne:28}},
+  satin_drapery:{weave:'satin_5',epi:140,ppi:80,reed:17,warpTension:50,beatUp:48,
+    warp:{fiber:'polyester',ne:50},weft:{fiber:'polyester',ne:40}},
+  sheeting:{weave:'plain',epi:90,ppi:88,reed:12,warpTension:58,beatUp:60,
+    warp:{fiber:'cotton',ne:30},weft:{fiber:'cotton',ne:30}},
+};
+
+// State
+let machine={weave:'plain',epi:110,ppi:90,reed:14,warpTension:55,beatUp:55};
+let warpYarn={fiber:'cotton',ne:40,twist:18,tenacity:2.5,elongation:7,hairiness:5};
+let weftYarn={fiber:'cotton',ne:40,twist:18,tenacity:2.5,elongation:7,hairiness:5};
+let simData={};
+let library=[];
+let compareA=null,compareB=null;
+let activeTab='fabric';
+let chartInst=null;
+let aiMessages=[{role:'assistant',content:'Hello! I am your weaving specialist.\n\nI can analyze weave structure, diagnose broken picks, floats, reed marks and selvage issues, optimize EPI/PPI and reed selection, and recommend warp tension and beat-up for your fabric.\n\nClick "Send setup" to share your configuration.'}];
+let aiLoading=false;
+let idealRecs=null,idealLoading=false;
+let three=null;
+
+function sv(id){const el=document.getElementById(id);document.getElementById('v-'+id).textContent=el.value;}
+function mc(){document.getElementById('preset-main').value='custom';}
+function sim(){simulate();}
+function clrRisk(v){return v>60?'#E24B4A':v>35?'#EF9F27':'#639922';}
+function badgeRisk(v){const c=v>60?'danger':v>35?'warn':'ok';const l=v>60?'HIGH':v>35?'MEDIUM':'LOW';return`<span class="badge badge-${c}">${l}</span>`;}
+function hexToRgb(h){return`${parseInt(h.slice(1,3),16)},${parseInt(h.slice(3,5),16)},${parseInt(h.slice(5,7),16)}`;}
+function neToDiam(ne){return Math.round((25.4/(28*Math.sqrt(ne)))*100)/100;}
+function neToTex(ne){return Math.round(590.5/ne);}
+function fiberColor(f){const M={cotton:'#e8e2d0',polyester:'#d0d4e0',wool:'#d8c8b0',silk:'#e8e0d0',linen:'#ddd5c0',nylon:'#dcd6c8',viscose:'#ddd8d0',acrylic:'#e0d8e4'};return M[f]||'#d8d8d8';}
+
+// ── Generate the drawdown grid for a weave: returns 2D array, 1=warp up (warp shows on face) ──
+function weaveGrid(weave,rows,cols){
+  const g=[];
+  for(let r=0;r<rows;r++){const row=[];for(let c=0;c<cols;c++){row.push(weavePoint(weave,r,c));}g.push(row);}
+  return g;
+}
+function weavePoint(weave,r,c){
+  switch(weave){
+    case 'plain': return (r+c)%2;
+    case 'twill_2_1': return ((c-r)%3+3)%3<2?1:0;       // warp over 2 under 1
+    case 'twill_2_2': return ((c-r)%4+4)%4<2?1:0;       // over 2 under 2
+    case 'twill_3_1': return ((c-r)%4+4)%4<3?1:0;       // over 3 under 1 (warp faced)
+    case 'satin_5': {const step=2;return (((c - r*step)%5)+5)%5===0?0:1;}  // weft satin floats
+    case 'satin_8': {const step=3;return (((c - r*step)%8)+8)%8===0?0:1;}
+    case 'basket_2': return (Math.floor(r/2)+Math.floor(c/2))%2;
+    case 'herringbone': {const period=8;const cc=c%period;const dir=Math.floor(c/period)%2;const eff=dir?(period-1-cc):cc;return ((eff-r)%4+4)%4<2?1:0;}
+    default: return (r+c)%2;
+  }
+}
+// ── Threading draft: which harness each warp end uses ──
+function threadingDraft(weave,ends,shafts){
+  const t=[];
+  for(let c=0;c<ends;c++){
+    if(weave==='herringbone'){const period=8;const cc=c%period;const dir=Math.floor(c/period)%2;const eff=dir?(period-1-cc):cc;t.push(eff%shafts);}
+    else if(weave==='basket_2'){t.push(Math.floor(c/2)%shafts);}
+    else t.push(c%shafts);
+  }
+  return t;
+}
+
+function getCfg(){
+  const w=WEAVES[machine.weave];
+  return {...machine,weaveInfo:w,
+    warp:{...warpYarn,diam:neToDiam(warpYarn.ne),tex:neToTex(warpYarn.ne)},
+    weft:{...weftYarn,diam:neToDiam(weftYarn.ne),tex:neToTex(weftYarn.ne)}};
+}
+
+function computeRisks(cfg){
+  const w=cfg.weaveInfo;
+  const warp=cfg.warp,weft=cfg.weft;
+  const balance=cfg.epi/cfg.ppi;  // >1.2 warp-faced, <0.85 weft-faced
+  // float length: satin/twill have longer floats
+  const floatLen=cfg.weave.startsWith('satin_8')?8:cfg.weave.startsWith('satin_5')?5:cfg.weave.startsWith('twill_3')?3:cfg.weave.startsWith('twill_2')?2:1;
+  // cover factor (Peirce): K = EPI/sqrt(Ne_warp) + PPI/sqrt(Ne_weft), normalized
+  const warpCover=cfg.epi/(28*Math.sqrt(warp.ne))*28;
+  const weftCover=cfg.ppi/(28*Math.sqrt(weft.ne))*28;
+  const totalCover=Math.min(99,Math.round((warpCover+weftCover)*3.2));
+
+  // ── Broken ends (warp yarn snaps under loom tension) ──
+  let brokenEnds=0;
+  if(warp.tenacity<2.0)brokenEnds+=25;
+  if(cfg.warpTension>72)brokenEnds+=25;
+  if(cfg.epi>warpMaxEpi(warp.ne))brokenEnds+=20;       // jammed sett
+  if(warp.fiber==='wool'&&cfg.warpTension>60)brokenEnds+=10;
+  if(warp.hairiness>6&&cfg.epi>100)brokenEnds+=10;     // hairy yarns cling, abrade
+
+  // ── Broken picks (weft breaks during insertion) ──
+  let brokenPicks=0;
+  if(weft.tenacity<2.0)brokenPicks+=20;
+  if(cfg.beatUp>72)brokenPicks+=20;
+  if(cfg.ppi>warpMaxEpi(weft.ne))brokenPicks+=20;
+  if(weft.elongation<5&&cfg.beatUp>60)brokenPicks+=15; // brittle weft (linen) + hard beat
+
+  // ── Floats too long (snagging, weak structure) ──
+  let floats=0;
+  if(floatLen>=8)floats+=40;
+  else if(floatLen>=5)floats+=25;
+  else if(floatLen>=3)floats+=12;
+  if(floatLen>=5&&cfg.epi<warpMaxEpi(warp.ne)*0.7)floats+=15;  // loose sett + long float = very snaggy
+
+  // ── Reed marks (vertical streaks from wrong sley) ──
+  let reedMarks=0;
+  const dentsPerInch=cfg.reed;
+  const endsPerDent=Math.round(cfg.epi/dentsPerInch);
+  if(endsPerDent>4)reedMarks+=25;                       // too many ends per dent
+  if(endsPerDent<1)reedMarks+=30;                       // reed too fine
+  if(cfg.beatUp>68&&endsPerDent>3)reedMarks+=15;
+  if(Math.abs(cfg.epi-dentsPerInch*endsPerDent)>dentsPerInch*0.5)reedMarks+=10; // uneven distribution
+
+  // ── Selvage problems ──
+  let selvage=0;
+  if(balance>1.4)selvage+=20;                           // very warp-faced strains edges
+  if(cfg.ppi<cfg.epi*0.5)selvage+=15;
+  if(weft.elongation<5)selvage+=15;                     // inelastic weft pulls edges in
+  if(cfg.beatUp>70)selvage+=10;
+
+  // ── Weft bar / streakiness ──
+  let weftBar=0;
+  if(weft.fiber==='cotton')weftBar+=10;
+  if(weft.hairiness>6)weftBar+=10;
+  if(cfg.ppi>cfg.epi*1.2)weftBar+=15;                  // weft-faced shows weft variation
+  if(Math.abs(cfg.beatUp-55)>20)weftBar+=10;
+
+  // ── Tension streaks (warp tension uneven) ──
+  let tension=0;
+  if(cfg.warpTension>72)tension+=20;
+  if(cfg.warpTension<35)tension+=20;
+  if(warp.elongation>25&&cfg.warpTension>55)tension+=10; // stretchy warp varies
+  if(cfg.epi>warpMaxEpi(warp.ne)*0.95)tension+=10;
+
+  // ── Predicted properties ──
+  const gsm=Math.round((cfg.epi*neToTex(warp.ne)+cfg.ppi*neToTex(weft.ne))*0.01540);  // g/m² from ends+picks×tex
+  const thickness=Math.round((warp.diam+weft.diam)*1.0*100)/100;
+  const drape=floatLen>=5?90:floatLen>=3?70:floatLen>=2?55:35;  // longer floats = more drape
+  const strength=cfg.weave==='plain'?95:floatLen>=5?45:floatLen>=3?65:80;  // plain strongest
+  const crimpWarp=Math.round((cfg.ppi/cfg.epi)*8*10)/10;  // % approx
+  const breathability=Math.max(5,100-totalCover);
+
+  return {
+    risks:{broken_ends:Math.min(brokenEnds,95),broken_picks:Math.min(brokenPicks,95),
+      floats:Math.min(floats,95),reed_marks:Math.min(reedMarks,90),selvage:Math.min(selvage,85),
+      weft_bar:Math.min(weftBar,80),tension_streak:Math.min(tension,85)},
+    stats:{cover:totalCover,gsm,thickness,drape,strength,floatLen,balance:balance.toFixed(2),
+      endsPerDent,crimpWarp,breathability,warpCover:Math.round(warpCover*28),weftCover:Math.round(weftCover*28)}
+  };
+}
+// Max practical EPI for a yarn (jamming sett) — Ashenhurst: ends/inch ≈ k*sqrt(Ne)
+function warpMaxEpi(ne){return Math.round(0.9*840*Math.sqrt(ne)/Math.sqrt(840)*1.0);}  // simplified ~ 26*sqrt(Ne)
+
+function simulate(){const cfg=getCfg();simData={cfg,...computeRisks(cfg)};renderPanel();}
+
+const TAB_ORDER=['fabric','draft','drawdown','stress','risks','library','compare','viz3d','idealsetup','appearance','ai','export'];
+function showTab(name,el){activeTab=name;document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('on',TAB_ORDER[i]===name));if(name!=='viz3d'&&three){three.running=false;three=null;}renderPanel();}
+function renderPanel(){
+  if(activeTab==='fabric')renderFabric();else if(activeTab==='draft')renderDraft();
+  else if(activeTab==='drawdown')renderDrawdown();else if(activeTab==='stress')renderStress();
+  else if(activeTab==='risks')renderRisks();else if(activeTab==='library')renderLibrary();
+  else if(activeTab==='compare')renderCompare();else if(activeTab==='viz3d')renderViz3D();
+  else if(activeTab==='idealsetup')renderIdealSetup();else if(activeTab==='appearance')renderAppearance();
+  else if(activeTab==='ai')renderAI();else if(activeTab==='export')renderExport();
+}
+const RLBLS={broken_ends:'Broken ends (warp)',broken_picks:'Broken picks (weft)',floats:'Float length',reed_marks:'Reed marks',selvage:'Selvage problems',weft_bar:'Weft bar / streak',tension_streak:'Tension streak'};
+
+// ══════════════════════════════════════════════════════════════
+//  SIDEBAR UI HELPERS
+// ══════════════════════════════════════════════════════════════
+function onWeaveChange(){
+  const w=WEAVES[machine.weave];
+  document.getElementById('weave-desc').textContent=w.desc;
+  document.getElementById('shaft-count').textContent=w.shafts;
+  updateYarnReadout();
+}
+function updateYarnReadout(){
+  const wd=document.getElementById('warp-diam');if(wd)wd.textContent=neToDiam(warpYarn.ne)+'mm';
+  const ed=document.getElementById('weft-diam');if(ed)ed.textContent=neToDiam(weftYarn.ne)+'mm';
+  const epd=document.getElementById('epd');if(epd)epd.textContent=Math.round(machine.epi/machine.reed);
+}
+function applyPreset(p){
+  const pr=PRESETS[p];if(!pr)return;
+  machine={weave:pr.weave,epi:pr.epi,ppi:pr.ppi,reed:pr.reed,warpTension:pr.warpTension,beatUp:pr.beatUp};
+  const wd=FIBER_DEFAULTS[pr.warp.fiber]||FIBER_DEFAULTS.cotton;
+  const fd=FIBER_DEFAULTS[pr.weft.fiber]||FIBER_DEFAULTS.cotton;
+  warpYarn={...wd,fiber:pr.warp.fiber,ne:pr.warp.ne};
+  weftYarn={...fd,fiber:pr.weft.fiber,ne:pr.weft.ne};
+  ['epi','ppi','reed','warpTension','beatUp'].forEach(k=>{const el=document.getElementById(k);if(el){el.value=machine[k];sv(k);}});
+  document.getElementById('weave').value=pr.weave;
+  document.getElementById('warp-fiber').value=pr.warp.fiber;
+  document.getElementById('weft-fiber').value=pr.weft.fiber;
+  document.getElementById('warp-ne').value=pr.warp.ne;
+  document.getElementById('weft-ne').value=pr.weft.ne;
+  document.getElementById('weave-desc').textContent=WEAVES[pr.weave].desc;
+  document.getElementById('shaft-count').textContent=WEAVES[pr.weave].shafts;
+  updateYarnReadout();simulate();
+}
+document.getElementById('preset-main').addEventListener('change',e=>{if(e.target.value!=='custom')applyPreset(e.target.value);});
+
+function statGrid(s){
+  return `<div class="stat-grid">
+    <div class="stat-card"><div class="n">${s.gsm}<span style="font-size:13px"> g/m²</span></div><div class="l">Fabric weight</div></div>
+    <div class="stat-card"><div class="n">${s.cover}%</div><div class="l">Cover factor</div></div>
+    <div class="stat-card"><div class="n">${s.drape}%</div><div class="l">Drape</div></div>
+    <div class="stat-card"><div class="n">${s.strength}%</div><div class="l">Strength</div></div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  RENDER: FABRIC (woven interlacement), DRAFT, DRAWDOWN
+// ══════════════════════════════════════════════════════════════
+function renderFabric(){
+  const p=document.getElementById('panel');const s=simData.stats;
+  p.innerHTML=(s?statGrid(s):'')+`<canvas id="fc" class="main-canvas" width="780" height="360" style="width:100%;height:360px"></canvas><div class="canvas-legend" id="fab-leg"></div>`;
+  drawFabric();
+}
+function drawFabric(){
+  const canvas=document.getElementById('fc');if(!canvas)return;const cfg=simData.cfg;if(!cfg)return;
+  canvas.width=canvas.offsetWidth*devicePixelRatio;canvas.height=360*devicePixelRatio;
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  const w=canvas.offsetWidth,h=360;ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,w,h);
+  // Render the actual woven interlacement — warp (vertical) and weft (horizontal) threads
+  // density reflects EPI/PPI ratio
+  const cols=Math.min(40,Math.round(cfg.epi/4)),rows=Math.min(34,Math.round(cfg.ppi/4));
+  const cW=w/cols,cH=h/rows;
+  const warpCol=fiberColor(cfg.warp.fiber),weftCol=shadeColor(fiberColor(cfg.weft.fiber),0.82);
+  const warpW=Math.max(2,Math.min(cW*0.92,cW*(cfg.epi/(cfg.epi+cfg.ppi))*2.0));
+  const weftW=Math.max(2,Math.min(cH*0.92,cH*(cfg.ppi/(cfg.epi+cfg.ppi))*2.0));
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const x=c*cW+cW/2,y=r*cH+cH/2;
+      const warpUp=weavePoint(cfg.weave,r,c)===1;
+      // Draw the under-thread first, then over-thread, to get the interlacement look
+      if(warpUp){
+        // weft passes under (draw weft segment dim), warp over (bright vertical)
+        ctx.strokeStyle=shadeColor(weftCol,0.5);ctx.lineWidth=weftW;ctx.lineCap='butt';
+        ctx.beginPath();ctx.moveTo(x-cW/2,y);ctx.lineTo(x+cW/2,y);ctx.stroke();
+        ctx.strokeStyle=warpCol;ctx.lineWidth=warpW;
+        ctx.beginPath();ctx.moveTo(x,y-cH/2);ctx.lineTo(x,y+cH/2);ctx.stroke();
+        // subtle highlight
+        ctx.strokeStyle='rgba(255,255,255,0.12)';ctx.lineWidth=warpW*0.3;ctx.beginPath();ctx.moveTo(x-warpW*0.2,y-cH/2);ctx.lineTo(x-warpW*0.2,y+cH/2);ctx.stroke();
+      } else {
+        // warp passes under (dim vertical), weft over (bright horizontal)
+        ctx.strokeStyle=shadeColor(warpCol,0.5);ctx.lineWidth=warpW;ctx.lineCap='butt';
+        ctx.beginPath();ctx.moveTo(x,y-cH/2);ctx.lineTo(x,y+cH/2);ctx.stroke();
+        ctx.strokeStyle=weftCol;ctx.lineWidth=weftW;
+        ctx.beginPath();ctx.moveTo(x-cW/2,y);ctx.lineTo(x+cW/2,y);ctx.stroke();
+        ctx.strokeStyle='rgba(255,255,255,0.10)';ctx.lineWidth=weftW*0.3;ctx.beginPath();ctx.moveTo(x-cW/2,y-weftW*0.2);ctx.lineTo(x+cW/2,y-weftW*0.2);ctx.stroke();
+      }
+    }
+  }
+  ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='10px system-ui';
+  ctx.fillText(`${cfg.weaveInfo.n} · ${cfg.epi}×${cfg.ppi} EPI×PPI · warp ${cfg.warp.fiber} Ne${cfg.warp.ne} · weft ${cfg.weft.fiber} Ne${cfg.weft.ne}`,8,h-8);
+  const leg=document.getElementById('fab-leg');
+  if(leg)leg.innerHTML=`<div class="legend-item"><div class="legend-line" style="background:${warpCol}"></div>Warp (lengthwise, ${cfg.epi} EPI)</div><div class="legend-item"><div class="legend-line" style="background:${weftCol}"></div>Weft (crosswise, ${cfg.ppi} PPI)</div>`;
+}
+function shadeColor(hex,f){if(hex[0]!=='#')return hex;const r=Math.round(parseInt(hex.slice(1,3),16)*f),g=Math.round(parseInt(hex.slice(3,5),16)*f),b=Math.round(parseInt(hex.slice(5,7),16)*f);return`rgb(${r},${g},${b})`;}
+
+// ── THE WEAVE DRAFT — the four linked grids (threading, tie-up, treadling, drawdown) ──
+function renderDraft(){
+  const cfg=simData.cfg;if(!cfg){document.getElementById('panel').innerHTML='<div class="empty-state"><div class="icon">▦</div><p>Run simulation first.</p></div>';return;}
+  document.getElementById('panel').innerHTML=`
+    <div class="section-heading">Weave draft — ${cfg.weaveInfo.n}</div>
+    <div class="section-sub">The complete weaving instruction. <strong style="color:var(--warp)">Threading</strong> (top): which shaft each warp end passes through. <strong style="color:var(--indigo)">Tie-up</strong> (top-right): which shafts each treadle lifts. <strong style="color:var(--weft)">Treadling</strong> (right): the pedal order. <strong>Drawdown</strong> (main): the resulting cloth.</div>
+    <canvas id="draft-canvas" class="main-canvas" width="780" height="460" style="width:100%;height:460px"></canvas>
+    <div class="canvas-legend"><div class="legend-item"><div class="legend-dot" style="background:var(--warp)"></div>Warp up (filled)</div><div class="legend-item"><div class="legend-dot" style="background:var(--bg3);border:1px solid var(--border2)"></div>Weft up (empty)</div></div>`;
+  drawDraft(cfg);
+}
+function drawDraft(cfg){
+  const canvas=document.getElementById('draft-canvas');if(!canvas)return;
+  canvas.width=canvas.offsetWidth*devicePixelRatio;canvas.height=460*devicePixelRatio;
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  const w=canvas.offsetWidth,h=460;ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,w,h);
+  const shafts=cfg.weaveInfo.shafts;
+  const ends=Math.min(24,shafts*4);     // warp ends shown
+  const picks=Math.min(20,shafts*4);    // weft picks shown
+  const cell=Math.min(18,(w-160)/ends,(h-120)/picks);
+  const threading=threadingDraft(cfg.weave,ends,shafts);
+  // Layout: threading top-left, tie-up top-right, drawdown main-left, treadling main-right
+  const ddX=20, ddY=30+shafts*cell+8;   // drawdown origin
+  const threadY=30;                      // threading grid origin Y
+  const tieX=ddX+ends*cell+14;           // tie-up origin X
+
+  // ── Threading grid (top) — one filled cell per end at its shaft row ──
+  ctx.font='9px system-ui';
+  for(let s=0;s<shafts;s++){for(let e=0;e<ends;e++){const x=ddX+e*cell,y=threadY+s*cell;ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.strokeRect(x,y,cell,cell);if(threading[e]===s){ctx.fillStyle=HC[s%HC.length];ctx.fillRect(x+1,y+1,cell-2,cell-2);}}}
+  ctx.fillStyle='var(--warp)';ctx.fillStyle='#7F77DD';ctx.fillText('Threading ↓ (warp ends → shafts)',ddX,threadY-6);
+  // shaft labels
+  for(let s=0;s<shafts;s++){ctx.fillStyle='#9aa3b8';ctx.fillText('S'+(s+1),ddX-18,threadY+s*cell+cell*0.7);}
+
+  // ── Tie-up (top-right) — shafts × treadles ──
+  const treadles=shafts;
+  for(let t=0;t<treadles;t++){for(let s=0;s<shafts;s++){const x=tieX+t*cell,y=threadY+s*cell;ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.strokeRect(x,y,cell,cell);
+    // tie-up: treadle t lifts shaft s if the weave's first 'picks' use this — derive from weavePoint
+    const lift=weavePoint(cfg.weave,t,0)===1? (s===threading.findIndex((v,i)=>weavePoint(cfg.weave,t,i)===1)?false:false):false;
+    // Simpler: tie-up cell filled if shaft s is raised on treadle t (use canonical: treadle t raises shaft per drawdown col)
+    const raised=weavePoint(cfg.weave,t,s)===1;
+    if(raised){ctx.fillStyle='#6366D9';ctx.fillRect(x+1,y+1,cell-2,cell-2);}
+  }}
+  ctx.fillStyle='#6366D9';ctx.fillText('Tie-up',tieX,threadY-6);
+
+  // ── Drawdown (main, bottom-left) — the actual interlacement ──
+  for(let pk=0;pk<picks;pk++){for(let e=0;e<ends;e++){const x=ddX+e*cell,y=ddY+pk*cell;const warpUp=weavePoint(cfg.weave,pk,e)===1;ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.strokeRect(x,y,cell,cell);if(warpUp){ctx.fillStyle='#7F77DD';ctx.fillRect(x+1,y+1,cell-2,cell-2);}else{ctx.fillStyle='rgba(216,90,48,0.25)';ctx.fillRect(x+1,y+1,cell-2,cell-2);}}}
+  ctx.fillStyle='#9aa3b8';ctx.fillText('Drawdown (resulting cloth)',ddX,ddY-6);
+
+  // ── Treadling (right of drawdown) — which treadle per pick ──
+  const trX=ddX+ends*cell+14;
+  for(let pk=0;pk<picks;pk++){for(let t=0;t<treadles;t++){const x=trX+t*cell,y=ddY+pk*cell;ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.strokeRect(x,y,cell,cell);
+    // treadle used on this pick: canonical treadling = pick index mod treadles (straight draw)
+    const activeTreadle=pk%treadles;
+    if(t===activeTreadle){ctx.fillStyle='#D85A30';ctx.fillRect(x+1,y+1,cell-2,cell-2);}
+  }}
+  ctx.fillStyle='#D85A30';ctx.fillText('Treadling',trX,ddY-6);
+}
+
+// ── Standalone larger drawdown / interlacement grid ──
+function renderDrawdown(){
+  const cfg=simData.cfg;if(!cfg){document.getElementById('panel').innerHTML='<div class="empty-state"><p>Run simulation first.</p></div>';return;}
+  const fl=simData.stats.floatLen;
+  document.getElementById('panel').innerHTML=`
+    <div class="section-heading">Interlacement drawdown — ${cfg.weaveInfo.n}</div>
+    <div class="section-sub">Each square is one intersection. Filled = warp on top (warp float), empty = weft on top (weft float). Longest float in this weave: <strong>${fl} thread${fl>1?'s':''}</strong>.</div>
+    <canvas id="dd-canvas" class="main-canvas" width="780" height="420" style="width:100%;height:420px"></canvas>
+    <div class="stat-grid" style="margin-top:16px">
+      <div class="stat-card"><div class="n">${cfg.weaveInfo.shafts}</div><div class="l">Shafts</div></div>
+      <div class="stat-card"><div class="n">${fl}</div><div class="l">Max float</div></div>
+      <div class="stat-card"><div class="n">${simData.stats.balance}</div><div class="l">EPI/PPI balance</div></div>
+      <div class="stat-card"><div class="n">${simData.stats.crimpWarp}%</div><div class="l">Warp crimp</div></div>
+    </div>`;
+  const canvas=document.getElementById('dd-canvas');if(!canvas)return;
+  canvas.width=canvas.offsetWidth*devicePixelRatio;canvas.height=420*devicePixelRatio;
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  const w=canvas.offsetWidth,h=420;ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,w,h);
+  const n=Math.min(28,Math.max(12,cfg.weaveInfo.shafts*4));
+  const cell=Math.min((w-20)/n,(h-20)/n);
+  const ox=(w-cell*n)/2,oy=(h-cell*n)/2;
+  for(let r=0;r<n;r++){for(let c=0;c<n;c++){const x=ox+c*cell,y=oy+r*cell;const warpUp=weavePoint(cfg.weave,r,c)===1;ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.strokeRect(x,y,cell,cell);if(warpUp){ctx.fillStyle='#7F77DD';ctx.fillRect(x+1,y+1,cell-2,cell-2);}else{ctx.fillStyle='rgba(216,90,48,0.22)';ctx.fillRect(x+1,y+1,cell-2,cell-2);}}}
+}
+
+// ══════════════════════════════════════════════════════════════
+//  RENDER: STRESS, RISKS, LIBRARY, COMPARE
+// ══════════════════════════════════════════════════════════════
+function renderStress(){
+  const cfg=simData.cfg;if(!cfg){document.getElementById('panel').innerHTML='<div class="empty-state"><p>Run simulation first.</p></div>';return;}
+  document.getElementById('panel').innerHTML=`
+  <div class="stress-controls">
+    <span style="font-size:12px;color:var(--text2)">Stress mode:</span>
+    <select id="sm" class="tb-sel" onchange="drawStressMap()">
+      <option value="warp">Warp tension</option>
+      <option value="beatup">Beat-up force</option>
+      <option value="combined">Combined</option>
+    </select>
+    <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2)">Intensity:
+      <div class="stress-legend-bar"><div class="stress-seg" style="background:#0d1f36"></div><div class="stress-seg" style="background:#1a3a6a"></div><div class="stress-seg" style="background:#EF9F27"></div><div class="stress-seg" style="background:#E24B4A"></div><div class="stress-seg" style="background:#7a1010"></div></div>Low → Critical
+    </div>
+  </div>
+  <canvas id="stc" class="main-canvas" width="780" height="340" style="width:100%;height:340px"></canvas>
+  <div id="stress-alerts" style="margin-top:12px"></div>`;
+  drawStressMap();
+}
+function drawStressMap(){
+  const canvas=document.getElementById('stc');if(!canvas)return;const cfg=simData.cfg;
+  canvas.width=canvas.offsetWidth*devicePixelRatio;canvas.height=340*devicePixelRatio;
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  const w=canvas.offsetWidth,h=340;ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,w,h);
+  const cols=26,rows=15,cW=w/cols,cH=h/rows,mode=document.getElementById('sm')?.value||'warp';
+  const HCOLS=['#0d1f36','#1a3a6a','#EF9F27','#E24B4A','#7a1010'];let maxS=0;
+  const wt=cfg.warpTension,bu=cfg.beatUp;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const rv=Math.sin(r*0.6+c*0.5)*0.12;
+    let s=0;
+    if(mode==='warp'){s=(wt/90)*0.7+rv;if(c===Math.floor(cols*0.3)||c===Math.floor(cols*0.72))s+=0.25;}  // vertical tension streaks on some ends
+    else if(mode==='beatup'){s=(bu/90)*0.6+rv+Math.abs(r-rows/2)/rows*0.2;}  // horizontal at fell
+    else{s=(wt/90)*0.4+(bu/90)*0.35+rv;}
+    s=Math.min(1,Math.max(0,s));if(s>maxS)maxS=s;
+    ctx.fillStyle=HCOLS[Math.floor(s*4.99)];ctx.globalAlpha=0.78+s*0.22;
+    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(c*cW+1,r*cH+1,cW-2,cH-2,2);else ctx.rect(c*cW+1,r*cH+1,cW-2,cH-2);ctx.fill();
+    if(s>0.72){ctx.strokeStyle='#E24B4A';ctx.lineWidth=1.5;ctx.globalAlpha=1;ctx.strokeRect(c*cW+1,r*cH+1,cW-2,cH-2);}
+    ctx.globalAlpha=1;
+  }
+  ctx.fillStyle='rgba(255,255,255,0.25)';ctx.font='10px system-ui';ctx.fillText(`Peak ${(maxS*100).toFixed(0)}% · ${mode} · warp tension ${wt} · beat-up ${bu}`,8,h-5);
+  const alerts=[],d=document.getElementById('stress-alerts');
+  if(maxS>0.72)alerts.push({t:'danger',m:'Critical loom stress. Reduce warp tension or beat-up force to prevent broken ends/picks.'});
+  if(wt>72)alerts.push({t:'warn',m:`High warp tension (${wt}) risks breaking ends, especially with low-tenacity or hairy yarns.`});
+  if(bu>72)alerts.push({t:'warn',m:`Hard beat-up (${bu}) can break brittle weft (linen) and strain the selvages.`});
+  if(cfg.epi>warpMaxEpi(cfg.warp.ne))alerts.push({t:'warn',m:`EPI ${cfg.epi} exceeds the practical jamming sett (~${warpMaxEpi(cfg.warp.ne)}) for Ne${cfg.warp.ne} — high abrasion and tension.`});
+  if(!alerts.length)alerts.push({t:'ok',m:'Loom stresses are within a safe weaving window.'});
+  if(d)d.innerHTML=alerts.map(a=>`<div class="alert alert-${a.t}">${a.m}</div>`).join('');
+}
+
+function renderRisks(){
+  const p=document.getElementById('panel');if(!simData.risks){p.innerHTML='<div class="empty-state"><p>Run simulation first.</p></div>';return;}
+  const{risks,stats,cfg}=simData;const high=Object.entries(risks).filter(([,v])=>v>60).map(([k])=>RLBLS[k]);
+  p.innerHTML=statGrid(stats)+
+    `<div class="divider"></div><div class="section-heading">Weave defect risk scores</div>
+     ${Object.entries(risks).map(([k,v])=>`<div class="risk-row"><div class="risk-header"><span>${RLBLS[k]}</span>${badgeRisk(v)}</div><div class="risk-track"><div class="risk-fill" style="width:${v}%;background:${clrRisk(v)}"></div></div></div>`).join('')}
+     ${high.length?`<div class="alert alert-danger"><strong>Action required:</strong> ${high.join(', ')} — see AI Analysis for corrective steps.</div>`:''}
+     <div class="divider"></div><div class="section-heading">Fabric properties</div>
+     <div class="stat-grid">
+       <div class="stat-card"><div class="n">${stats.thickness}mm</div><div class="l">Thickness</div></div>
+       <div class="stat-card"><div class="n">${stats.balance}</div><div class="l">EPI/PPI balance</div></div>
+       <div class="stat-card"><div class="n">${stats.breathability}%</div><div class="l">Breathability</div></div>
+       <div class="stat-card"><div class="n">${stats.endsPerDent}</div><div class="l">Ends/dent</div></div>
+     </div>
+     <div class="chart-container"><canvas id="risk-chart" role="img" aria-label="Risk chart">Risk chart.</canvas></div>`;
+  setTimeout(()=>{const el=document.getElementById('risk-chart');if(!el||!window.Chart)return;if(chartInst){chartInst.destroy();chartInst=null;}chartInst=new Chart(el,{type:'bar',data:{labels:Object.keys(risks).map(k=>RLBLS[k].split(' ')[0].split('(')[0]),datasets:[{label:'Risk %',data:Object.values(risks),backgroundColor:Object.values(risks).map(v=>v>60?'rgba(226,75,74,.4)':v>35?'rgba(239,159,39,.4)':'rgba(99,153,34,.4)'),borderColor:Object.values(risks).map(v=>clrRisk(v)),borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%',color:'#9aa3b8',font:{size:10}},grid:{color:'rgba(255,255,255,.05)'},border:{display:false}},x:{ticks:{color:'#9aa3b8',font:{size:9}},grid:{display:false},border:{display:false}}}}});},80);
+}
+
+function renderLibrary(){
+  const p=document.getElementById('panel');const selCount=[compareA,compareB].filter(x=>x!==null).length;
+  p.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><div><div class="section-heading" style="margin-bottom:2px">${library.length} saved</div><div class="section-sub">${selCount} selected for comparison</div></div><div style="display:flex;gap:8px">${selCount>=2?`<button class="tb-btn accent" onclick="showTab('compare')">&#9870; Compare</button>`:''}${library.length>0?`<button class="tb-btn danger-btn" onclick="if(confirm('Clear all?')){library=[];compareA=null;compareB=null;renderLibrary();}">Clear all</button>`:''}</div></div>
+  ${library.length===0?`<div class="empty-state"><div class="icon">&#9673;</div><p style="font-size:14px;color:var(--text2)">No saved configurations.</p><p>Run a simulation, then click <strong style="color:var(--indigo)">Save</strong>.</p></div>`:`<div class="lib-grid" id="lib-grid"></div>`}`;
+  const grid=document.getElementById('lib-grid');if(!grid)return;
+  library.forEach((item,idx)=>{const maxR=Math.max(...Object.values(item.risks));const tr=maxR>60?'danger':maxR>35?'warn':'ok';const sel=compareA===idx||compareB===idx;const card=document.createElement('div');card.className='lib-card'+(sel?' selected':'');
+    card.innerHTML=`<canvas id="thumb-${idx}" width="190" height="90"></canvas><div class="lib-card-name">${item.name}</div><div class="lib-card-sub">${item.cfg.epi}×${item.cfg.ppi} · ${item.cfg.warp.fiber}</div><div class="lib-card-badges"><span class="badge badge-indigo">${item.cfg.weaveInfo.shafts} shafts</span><span class="badge badge-${tr}">${tr==='ok'?'Low':tr==='warn'?'Med':'High'} risk</span></div><div class="lib-card-actions"><button onclick="loadFromLib(${idx})">&#8635; Load</button><button onclick="toggleCompare(${idx})">${sel?'&#10003; Sel':'Compare'}</button><button class="del" onclick="deleteLib(${idx})">&#128465;</button></div>`;
+    grid.appendChild(card);setTimeout(()=>drawThumb(idx),60);});
+}
+function drawThumb(idx){const canvas=document.getElementById(`thumb-${idx}`);if(!canvas)return;const cfg=library[idx].cfg;canvas.width=(canvas.offsetWidth||190)*devicePixelRatio;canvas.height=90*devicePixelRatio;const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);const w=canvas.offsetWidth||190,h=90;ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,w,h);const n=10,cell=Math.min(w/n,h/n),ox=(w-cell*n)/2,oy=(h-cell*n)/2;for(let r=0;r<n;r++)for(let c=0;c<n;c++){const x=ox+c*cell,y=oy+r*cell;if(weavePoint(cfg.weave,r,c)===1){ctx.fillStyle='#7F77DD';ctx.fillRect(x,y,cell-1,cell-1);}else{ctx.fillStyle='rgba(216,90,48,0.3)';ctx.fillRect(x,y,cell-1,cell-1);}}}
+function saveToLibrary(){if(!simData.cfg){alert('Run a simulation first.');return;}const cfg=simData.cfg;library.push({name:`${cfg.weaveInfo.n} · ${cfg.epi}×${cfg.ppi}`,cfg:JSON.parse(JSON.stringify(cfg)),risks:{...simData.risks},stats:{...simData.stats},ts:Date.now()});showTab('library');}
+function loadFromLib(idx){const item=library[idx],cfg=item.cfg;machine={weave:cfg.weave,epi:cfg.epi,ppi:cfg.ppi,reed:cfg.reed,warpTension:cfg.warpTension,beatUp:cfg.beatUp};warpYarn={...cfg.warp};weftYarn={...cfg.weft};['epi','ppi','reed','warpTension','beatUp'].forEach(k=>{const el=document.getElementById(k);if(el){el.value=machine[k];sv(k);}});document.getElementById('weave').value=cfg.weave;document.getElementById('warp-fiber').value=cfg.warp.fiber;document.getElementById('weft-fiber').value=cfg.weft.fiber;document.getElementById('warp-ne').value=cfg.warp.ne;document.getElementById('weft-ne').value=cfg.weft.ne;onWeaveChange();simulate();showTab('fabric');}
+function deleteLib(idx){library.splice(idx,1);if(compareA===idx)compareA=null;if(compareB===idx)compareB=null;renderLibrary();}
+function toggleCompare(idx){if(compareA===idx)compareA=null;else if(compareB===idx)compareB=null;else if(compareA===null)compareA=idx;else compareB=idx;renderLibrary();}
+
+function renderCompare(){
+  const p=document.getElementById('panel');
+  if(compareA===null||compareB===null||!library[compareA]||!library[compareB]){p.innerHTML=`<div class="empty-state"><div class="icon">&#9870;</div><p>Select two configurations in the Library tab.</p><button class="tb-btn accent" style="margin-top:12px" onclick="showTab('library')">Go to library</button></div>`;return;}
+  const A=library[compareA],B=library[compareB];const dc=(a,b,hib=true)=>a===b?'':(hib?a<b:a>b)?'better':'worse';
+  p.innerHTML=`<div class="section-heading">Side-by-side comparison</div><div class="compare-grid">${[A,B].map((X,xi)=>`<div class="compare-card" style="border-color:${xi===0?'var(--warp)':'var(--weft)'}55"><h4 style="color:${xi===0?'var(--warp)':'var(--weft)'}">${X.name}</h4><div style="font-size:11px;color:var(--text2);margin-bottom:8px">${X.cfg.epi}×${X.cfg.ppi} · ${X.cfg.weaveInfo.shafts} shafts</div><table class="compare-table">${[['gsm','Weight g/m²'],['cover','Cover %'],['drape','Drape %'],['strength','Strength %'],['thickness','Thickness mm']].map(([k,l])=>`<tr><td style="color:var(--text2)">${l}</td><td class="${dc(X.stats[k],(xi===0?B:A).stats[k],false)}">${X.stats[k]}</td></tr>`).join('')}<tr><td colspan="2" style="padding-top:6px;font-size:10px;color:var(--text3);text-transform:uppercase">Risks</td></tr>${Object.entries(X.risks).map(([k,v])=>`<tr><td style="color:var(--text2)">${RLBLS[k].split('(')[0]}</td><td class="${dc(v,(xi===0?B:A).risks[k])}">${v}%</td></tr>`).join('')}</table></div>`).join('')}</div><div class="alert alert-info" style="margin-top:12px"><span style="color:var(--lime)">Green</span> = better · <span style="color:var(--red)">Red</span> = worse.</div>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  RENDER: 3D LOOM (shedding, picking, beat-up)
+// ══════════════════════════════════════════════════════════════
+function renderViz3D(){
+  if(three){three.running=false;three=null;}const cfg=simData.cfg;
+  document.getElementById('panel').innerHTML=`
+  <div class="viz3d-wrap">
+    <canvas id="c3d" style="display:block;width:100%;height:480px;touch-action:none"></canvas>
+    <div class="viz3d-hud" id="hud3d"></div>
+    <div class="viz3d-legend" id="leg3d"></div>
+    <div class="viz3d-hint">Drag orbit · Scroll zoom</div>
+  </div>
+  <div class="viz3d-controls">
+    <label>Speed <input type="range" id="sp3d" min="0.1" max="3" step="0.1" value="1"> <span id="sp3d-l">1.0×</span></label>
+    <button class="tb-btn" id="play3d">&#9646;&#9646; Pause</button>
+    <label><input type="checkbox" id="hn3d" checked> Harnesses</label>
+    <label><input type="checkbox" id="sh3d" checked> Shuttle</label>
+    <label><input type="checkbox" id="rd3d" checked> Reed</label>
+    <span style="font-size:11px;color:var(--text2);margin-left:auto">${cfg.weaveInfo.n} · ${cfg.weaveInfo.shafts} shafts · ${cfg.ppi} PPI</span>
+  </div>`;
+  setTimeout(()=>init3D(cfg),50);
+}
+function init3D(cfg){
+  if(!window.THREE){document.getElementById('hud3d').textContent='Three.js not loaded.';return;}
+  const canvas=document.getElementById('c3d');if(!canvas)return;
+  const W=canvas.offsetWidth,H=480;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(W,H);renderer.shadowMap.enabled=true;
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a0e1a);scene.fog=new THREE.Fog(0x0a0e1a,38,95);
+  const camera=new THREE.PerspectiveCamera(46,W/H,.1,200);const target=new THREE.Vector3(0,0.5,0);
+  let theta=0.7,phi=1.15,radius=30;
+  function uc(){camera.position.set(target.x+radius*Math.sin(phi)*Math.sin(theta),target.y+radius*Math.cos(phi),target.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(target);}uc();
+  scene.add(new THREE.AmbientLight(0xffffff,.6));
+  const dir=new THREE.DirectionalLight(0xffffff,.9);dir.position.set(12,18,10);scene.add(dir);
+  const fill=new THREE.DirectionalLight(0x6688cc,.3);fill.position.set(-10,5,-8);scene.add(fill);
+  const grid=new THREE.GridHelper(50,50,0x1a2244,0x1a2244);grid.position.y=-6;scene.add(grid);
+  let isDrag=false,lastM={x:0,y:0},pinchD=null;
+  canvas.addEventListener('mousedown',e=>{isDrag=true;lastM={x:e.clientX,y:e.clientY};});
+  window.addEventListener('mouseup',()=>isDrag=false);
+  window.addEventListener('mousemove',e=>{if(!isDrag)return;theta-=(e.clientX-lastM.x)*.008;phi=Math.max(.15,Math.min(1.7,phi-(e.clientY-lastM.y)*.008));lastM={x:e.clientX,y:e.clientY};uc();});
+  canvas.addEventListener('wheel',e=>{radius=Math.max(12,Math.min(60,radius+e.deltaY*.04));uc();e.preventDefault();},{passive:false});
+  canvas.addEventListener('touchstart',e=>{if(e.touches.length===1){isDrag=true;lastM={x:e.touches[0].clientX,y:e.touches[0].clientY};}else if(e.touches.length===2)pinchD=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});
+  canvas.addEventListener('touchend',()=>{isDrag=false;pinchD=null;},{passive:true});
+  canvas.addEventListener('touchmove',e=>{if(e.touches.length===1&&isDrag){theta-=(e.touches[0].clientX-lastM.x)*.008;phi=Math.max(.15,Math.min(1.7,phi-(e.touches[0].clientY-lastM.y)*.008));lastM={x:e.touches[0].clientX,y:e.touches[0].clientY};uc();}else if(e.touches.length===2&&pinchD){const nd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);radius=Math.max(12,Math.min(60,radius-(nd-pinchD)*.04));pinchD=nd;uc();}},{passive:true});
+
+  const shafts=cfg.weaveInfo.shafts;
+  const NUM_WARP=Math.min(24,shafts*4);
+  const WARP_LEN=20, loomW=14;
+  const warpColor=new THREE.Color(fiberColor(cfg.warp.fiber));
+  const weftColor=new THREE.Color(fiberColor(cfg.weft.fiber)).multiplyScalar(0.8);
+  const threading=threadingDraft(cfg.weave,NUM_WARP,shafts);
+
+  // Warp threads — run front-to-back (z axis), each can be lifted by its harness
+  const warpThreads=[];
+  for(let i=0;i<NUM_WARP;i++){
+    const x=(i-(NUM_WARP-1)/2)*(loomW/NUM_WARP);
+    const geo=new THREE.BufferGeometry();
+    const pts=new Float32Array(11*3);
+    geo.setAttribute('position',new THREE.BufferAttribute(pts,3));
+    const mat=new THREE.LineBasicMaterial({color:warpColor});
+    const line=new THREE.Line(geo,mat);scene.add(line);
+    warpThreads.push({line,x,shaft:threading[i],geo});
+  }
+  // Harness frames (one per shaft) — lift up and down
+  const harnesses=[];
+  for(let s=0;s<shafts;s++){
+    const grp=new THREE.Group();
+    const barTop=new THREE.Mesh(new THREE.BoxGeometry(loomW+2,0.25,0.25),new THREE.MeshPhongMaterial({color:HC[s%HC.length]}));
+    barTop.position.y=4;grp.add(barTop);
+    const barBot=new THREE.Mesh(new THREE.BoxGeometry(loomW+2,0.2,0.2),new THREE.MeshPhongMaterial({color:HC[s%HC.length],transparent:true,opacity:0.7}));
+    barBot.position.y=0;grp.add(barBot);
+    // heddles (vertical wires) for warp ends on this shaft
+    warpThreads.forEach(wt=>{if(wt.shaft===s){const hed=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,4,4),new THREE.MeshPhongMaterial({color:0x888ea0}));hed.position.set(wt.x,2,0);grp.add(hed);}});
+    grp.position.z=-3-s*1.3;scene.add(grp);harnesses.push({grp,baseZ:-3-s*1.3});
+  }
+  // Reed (beats weft into the fell) — a vertical comb that moves in z
+  const reed=new THREE.Group();
+  const reedFrame=new THREE.Mesh(new THREE.BoxGeometry(loomW+2,5,0.3),new THREE.MeshPhongMaterial({color:0x2a3550,transparent:true,opacity:0.5}));
+  reedFrame.position.y=1.5;reed.add(reedFrame);
+  for(let i=0;i<=NUM_WARP;i+=1){const x=(i-(NUM_WARP)/2)*(loomW/NUM_WARP);const dent=new THREE.Mesh(new THREE.BoxGeometry(0.03,4.4,0.05),new THREE.MeshPhongMaterial({color:0x9aa3b8}));dent.position.set(x,1.5,0);reed.add(dent);}
+  reed.position.z=4;scene.add(reed);
+  // Cloth beam (woven fabric accumulates at front)
+  const clothGeo=new THREE.PlaneGeometry(loomW,8,NUM_WARP,8);
+  const cloth=new THREE.Mesh(clothGeo,new THREE.MeshPhongMaterial({color:warpColor,side:THREE.DoubleSide,shininess:15}));
+  cloth.rotation.x=-Math.PI/2.3;cloth.position.set(0,-0.5,9);scene.add(cloth);
+  // Beams (back warp beam, front cloth beam)
+  [['back',-WARP_LEN/2-1,0x3a4560],['front',9.5,0x6366D9]].forEach(([n,z,col])=>{const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.8,0.8,loomW+3,16),new THREE.MeshPhongMaterial({color:col}));beam.rotation.z=Math.PI/2;beam.position.set(0,n==='back'?2:-1,z);scene.add(beam);});
+
+  // Shuttle — carries weft across (x axis) during pick insertion
+  const shuttle=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.32,1.6,8),new THREE.MeshPhongMaterial({color:weftColor,shininess:80}));
+  shuttle.rotation.z=Math.PI/2;shuttle.visible=false;scene.add(shuttle);
+  // Inserted weft picks accumulate near the fell
+  let weftPicks=[];
+  function addWeftPick(zPos,shedActive){const geo=new THREE.CylinderGeometry(0.05,0.05,loomW,6);const m=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({color:weftColor,shininess:40}));m.rotation.z=Math.PI/2;m.position.set(0,0,zPos);scene.add(m);weftPicks.push(m);if(weftPicks.length>14){const old=weftPicks.shift();scene.remove(old);}}
+
+  let t=0,playing=true,speed=1,pickCount=0,lastPickPhase=-1;
+  const state={running:true};three=state;
+  document.getElementById('play3d')?.addEventListener('click',()=>{playing=!playing;const b=document.getElementById('play3d');if(b)b.innerHTML=playing?'&#9646;&#9646; Pause':'&#9654; Play';});
+  document.getElementById('sp3d')?.addEventListener('input',e=>{speed=parseFloat(e.target.value);document.getElementById('sp3d-l').textContent=speed.toFixed(1)+'×';});
+
+  const leg=document.getElementById('leg3d');
+  if(leg)leg.innerHTML=`<span style="display:inline-block;width:10px;height:3px;background:#${warpColor.getHexString()};margin-right:5px;vertical-align:middle"></span>Warp (${cfg.warp.fiber})<br><span style="display:inline-block;width:10px;height:3px;background:#${weftColor.getHexString()};margin-right:5px;vertical-align:middle"></span>Weft (${cfg.weft.fiber})<br>${harnesses.map((_,s)=>`<span style="display:inline-block;width:8px;height:8px;background:${HC[s%HC.length]};margin-right:5px"></span>Shaft ${s+1}`).join('<br>')}`;
+
+  function updateWarp(pick,shedProgress){
+    warpThreads.forEach(wt=>{
+      const raised=weavePoint(cfg.weave,pick,Math.round(wt.x/(loomW/NUM_WARP)+(NUM_WARP-1)/2))===1;
+      const lift=raised?shedProgress*1.6:-shedProgress*1.6;
+      const pos=wt.geo.attributes.position.array;
+      // warp path: from back beam, through harness (lifted), to fell, to cloth beam
+      const zPoints=[-WARP_LEN/2,-WARP_LEN/4,harnesses[wt.shaft].baseZ,0,3,9];
+      for(let k=0;k<11;k++){
+        const frac=k/10;const z=-WARP_LEN/2+frac*(WARP_LEN/2+9);
+        let y=2-frac*2.5;
+        // apply shed lift around the harness/fell region
+        if(z>harnesses[wt.shaft].baseZ-2&&z<4){y+=lift*(1-Math.abs(z-1)/5);}
+        pos[k*3]=wt.x;pos[k*3+1]=y;pos[k*3+2]=z;
+      }
+      wt.geo.attributes.position.needsUpdate=true;
+    });
+  }
+
+  function loop(){
+    if(!state.running){renderer.render(scene,camera);return;}
+    requestAnimationFrame(loop);
+    if(!playing){renderer.render(scene,camera);return;}
+    t+=0.012*speed;
+    const cycle=t%1, phase=Math.floor(cycle*4);  // 4 phases: shed, pick, beat, change
+    const pick=pickCount%8;
+
+    // Harness lift + warp shed
+    let shedProgress=0;
+    if(cycle<0.3)shedProgress=cycle/0.3;          // opening
+    else if(cycle<0.7)shedProgress=1;             // open (pick happens)
+    else shedProgress=Math.max(0,1-(cycle-0.7)/0.3); // closing
+    if(document.getElementById('hn3d')?.checked!==false){
+      harnesses.forEach((hn,s)=>{const raised=weavePoint(cfg.weave,pick,s)===1;hn.grp.position.y=raised?shedProgress*1.6:-shedProgress*1.6;hn.grp.visible=true;});
+    } else harnesses.forEach(hn=>hn.grp.visible=false);
+    updateWarp(pick,shedProgress);
+
+    // Shuttle pick during open shed (0.3–0.7)
+    const showShuttle=document.getElementById('sh3d')?.checked!==false;
+    if(showShuttle&&cycle>=0.3&&cycle<0.7){shuttle.visible=true;const px=(cycle-0.3)/0.4;shuttle.position.set((px-0.5)*loomW,0.1,1);}
+    else shuttle.visible=false;
+    // register a new pick at beat-up
+    if(phase===2&&lastPickPhase!==2){addWeftPick(1,true);pickCount++;}
+    lastPickPhase=phase;
+
+    // Reed beat-up motion (z oscillates, slams forward at phase 2)
+    if(document.getElementById('rd3d')?.checked!==false){reed.visible=true;let rz=4;if(cycle>=0.7&&cycle<0.85)rz=4-((cycle-0.7)/0.15)*3;else if(cycle>=0.85&&cycle<1)rz=1+((cycle-0.85)/0.15)*3;reed.position.z=rz;}
+    else reed.visible=false;
+
+    const hud=document.getElementById('hud3d');
+    const ph=PHASES[Math.min(Math.floor(cycle*6),5)];
+    if(hud)hud.innerHTML=`<strong>${cfg.weaveInfo.n} loom</strong><br><span style="opacity:.85;font-size:10px">${ph.n}</span><br><span style="opacity:.7;font-size:9px">${ph.d}</span><br><span style="opacity:.4;font-size:9px">Pick ${pickCount} · ${cfg.ppi} PPI · ${shafts} shafts</span>`;
+    renderer.render(scene,camera);
+  }
+  loop();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  RENDER: IDEAL SETUP, APPEARANCE, AI, EXPORT
+// ══════════════════════════════════════════════════════════════
+function renderIdealSetup(){
+  const p=document.getElementById('panel');if(!simData.cfg){p.innerHTML='<div class="empty-state"><p>Run simulation first.</p></div>';return;}
+  p.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px"><div><div class="section-heading" style="margin-bottom:2px">Ideal weave setup</div><div class="section-sub">AI recommendations for your weave and yarns</div></div><div style="display:flex;gap:8px"><button class="tb-btn accent" id="ideal-btn" onclick="generateIdeal()">&#9881; Generate</button>${idealRecs?`<button class="tb-btn" onclick="generateIdeal(true)">&#8635; Regenerate</button>`:''}</div></div>
+  <div id="ideal-content">${idealRecs?renderIdealContent():`<div class="empty-state"><div class="icon">&#9881;</div><p>Click Generate for AI recommendations on sett, reed, tension, and yarn.</p></div>`}</div>`;
+}
+function renderIdealContent(){
+  if(!idealRecs)return'';const rec=idealRecs,cfg=simData.cfg;
+  function dr(label,cur,ideal,unit='',hib=null){const c=String(cur),id=String(ideal);if(c===id)return`<tr><td style="color:var(--text2);padding:5px 0;font-size:12px">${label}</td><td style="text-align:right;font-size:12px">${c}${unit}</td><td style="text-align:center;color:var(--text3)">→</td><td style="text-align:right;font-size:12px;color:var(--text3)">${id}${unit}</td></tr>`;const nc=parseFloat(c),ni=parseFloat(id);let better=null;if(!isNaN(nc)&&!isNaN(ni)&&hib!==null)better=hib?ni>nc:ni<nc;const col=better===null?'var(--blue)':better?'var(--lime)':'var(--amber)';return`<tr><td style="color:var(--text2);padding:5px 0;font-size:12px">${label}</td><td style="text-align:right;font-size:12px">${c}${unit}</td><td style="text-align:center;font-size:11px;color:${col}">${better===null?'→':better?'&#8593;':'&#8595;'}</td><td style="text-align:right;font-size:12px;font-weight:600;color:${col}">${id}${unit}</td></tr>`;}
+  return `<div class="alert alert-info" style="margin-bottom:14px"><strong>Summary:</strong> ${rec.summary||'Recommendations generated.'}</div>
+  ${rec.canApply!==false?`<div style="margin-bottom:14px"><button class="tb-btn success" onclick="applyIdeal()" style="font-size:13px;padding:7px 16px">&#10003; Apply recommendations</button></div>`:''}
+  <div class="compare-grid">
+    <div class="compare-card"><h4 style="color:var(--indigo)">Sett &amp; reed</h4><table style="width:100%;border-collapse:collapse"><tbody>${dr('EPI',cfg.epi,rec.epi||cfg.epi,'',null)}${dr('PPI',cfg.ppi,rec.ppi||cfg.ppi,'',null)}${dr('Reed',cfg.reed,rec.reed||cfg.reed,' dents',null)}</tbody></table></div>
+    <div class="compare-card"><h4 style="color:var(--weft)">Tension</h4><table style="width:100%;border-collapse:collapse"><tbody>${dr('Warp tension',cfg.warpTension,rec.warpTension||cfg.warpTension,'',null)}${dr('Beat-up',cfg.beatUp,rec.beatUp||cfg.beatUp,'',null)}</tbody></table></div>
+  </div>
+  ${rec.yarnRec?`<div class="compare-card" style="margin-top:14px"><h4 style="color:var(--warp)">Yarn recommendation</h4><div style="font-size:12px;color:var(--text1);line-height:1.7">${rec.yarnRec}</div></div>`:''}
+  ${rec.reasoning?`<div style="margin-top:14px"><div class="section-heading" style="margin-bottom:8px">Reasoning</div>${Array.isArray(rec.reasoning)?rec.reasoning.map(r=>`<div class="alert alert-info" style="font-size:12px"><strong>${r.param||''}:</strong> ${r.reason||r}</div>`).join(''):`<div style="font-size:12px;line-height:1.7">${rec.reasoning.replace(/\n/g,'<br>')}</div>`}</div>`:''}
+  ${rec.warnings?.length?`<div style="margin-top:14px">${rec.warnings.map(w=>`<div class="alert alert-warn" style="font-size:12px">${w}</div>`).join('')}</div>`:''}`;
+}
+async function generateIdeal(force){
+  if(idealLoading)return;const apiKey=document.getElementById('api-key').value.trim();if(!apiKey){alert('Enter your Anthropic API key in the top bar.');return;}if(!simData.cfg)return;
+  idealLoading=true;const btn=document.getElementById('ideal-btn');if(btn)btn.textContent='Generating...';
+  const cfg=simData.cfg,{risks,stats}=simData;
+  const prompt=`Weaving / loom specialist. Analyze and return ONLY valid JSON.\n\nSETUP:\nWeave: ${cfg.weaveInfo.n} (${cfg.weaveInfo.shafts} shafts) | EPI ${cfg.epi} | PPI ${cfg.ppi} | Reed ${cfg.reed} dents/in (${stats.endsPerDent} ends/dent)\nWarp tension: ${cfg.warpTension} | Beat-up: ${cfg.beatUp}\nWarp: ${cfg.warp.fiber} Ne${cfg.warp.ne} (tenacity ${cfg.warp.tenacity}) | Weft: ${cfg.weft.fiber} Ne${cfg.weft.ne}\nPredicted: ${stats.gsm}g/m², cover ${stats.cover}%, drape ${stats.drape}%, strength ${stats.strength}%, balance ${stats.balance}, max float ${stats.floatLen}\nRisks: broken ends ${risks.broken_ends}%, broken picks ${risks.broken_picks}%, floats ${risks.floats}%, reed marks ${risks.reed_marks}%, selvage ${risks.selvage}%, tension ${risks.tension_streak}%\n\nReturn ONLY JSON: {"summary":"...","epi":N,"ppi":N,"reed":N,"warpTension":N,"beatUp":N,"yarnRec":"specific yarn advice","reasoning":[{"param":"...","reason":"..."}],"warnings":["..."],"canApply":true}`;
+  try{const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1300,system:'Weaving and loom engineering specialist. Return ONLY valid JSON, no markdown.',messages:[{role:'user',content:prompt}]})});const data=await resp.json();idealRecs=JSON.parse((data.content?.[0]?.text||'{}').replace(/```json|```/g,'').trim());}catch(e){idealRecs={summary:'Error: '+e.message,canApply:false,reasoning:[]};}
+  idealLoading=false;renderIdealSetup();
+}
+function applyIdeal(){if(!idealRecs)return;const rec=idealRecs;['epi','ppi','reed','warpTension','beatUp'].forEach(k=>{if(rec[k]!==undefined&&rec[k]!==null){machine[k]=rec[k];const el=document.getElementById(k);if(el){el.value=rec[k];sv(k);}}});mc();onWeaveChange();simulate();alert('Recommendations applied.');}
+
+function renderAppearance(){
+  const p=document.getElementById('panel');if(!simData.cfg){p.innerHTML='<div class="empty-state"><p>Run simulation first.</p></div>';return;}
+  p.innerHTML=`<div class="section-heading" style="margin-bottom:4px">Fabric appearance</div><div class="section-sub" style="margin-bottom:12px">Left: technical weave structure · Right: rendered fabric swatch with realistic yarn shading</div>
+  <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;align-items:center"><label style="font-size:12px;color:var(--text2)">Light <input type="range" id="ap-light" min="0" max="360" value="45" style="width:80px;vertical-align:middle;accent-color:var(--indigo)" oninput="drawApSwatch()"></label><label style="font-size:12px;color:var(--text2)">Zoom <input type="range" id="ap-zoom" min="1" max="4" step="0.1" value="2" style="width:80px;vertical-align:middle;accent-color:var(--indigo)" oninput="drawApStruct()"></label></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+    <div><div style="font-size:11px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">Technical weave</div><canvas id="ap-struct" class="main-canvas" style="height:280px"></canvas></div>
+    <div><div style="font-size:11px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">Rendered swatch</div><canvas id="ap-swatch" class="main-canvas" style="height:280px"></canvas><div id="ap-info" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"></div></div>
+  </div>`;
+  setTimeout(()=>{drawApStruct();drawApSwatch();},30);
+}
+function drawApStruct(){
+  const canvas=document.getElementById('ap-struct');if(!canvas)return;const cfg=simData.cfg;if(!cfg)return;
+  const zoom=parseFloat(document.getElementById('ap-zoom')?.value||2);
+  const W=canvas.offsetWidth,H=280;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;canvas.style.height='280px';
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,W,H);
+  const n=Math.round(16/zoom*2),cell=Math.min(W,H)/n;const ox=(W-cell*n)/2,oy=(H-cell*n)/2;
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){const x=ox+c*cell,y=oy+r*cell;if(weavePoint(cfg.weave,r,c)===1){ctx.fillStyle='#7F77DD';ctx.fillRect(x,y,cell-1,cell-1);}else{ctx.fillStyle='rgba(216,90,48,0.3)';ctx.fillRect(x,y,cell-1,cell-1);}}
+}
+function drawApSwatch(){
+  const canvas=document.getElementById('ap-swatch');if(!canvas)return;const cfg=simData.cfg;if(!cfg)return;
+  const W=canvas.offsetWidth,H=280;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;canvas.style.height='280px';
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  const lightA=(parseFloat(document.getElementById('ap-light')?.value||45)*Math.PI/180),lx=Math.cos(lightA),ly=Math.sin(lightA);
+  const warpCol=fiberColor(cfg.warp.fiber),weftCol=shadeColor(fiberColor(cfg.weft.fiber),0.82);
+  const SHEEN={cotton:0.08,polyester:0.55,wool:0.04,silk:0.7,linen:0.1,nylon:0.5,viscose:0.45,acrylic:0.3};
+  const warpSheen=SHEEN[cfg.warp.fiber]||0.2,weftSheen=SHEEN[cfg.weft.fiber]||0.2;
+  ctx.fillStyle='#161a26';ctx.fillRect(0,0,W,H);
+  const cols=Math.min(44,Math.round(cfg.epi/3.5)),rows=Math.min(38,Math.round(cfg.ppi/3.5));
+  const cW=W/cols,cH=H/rows;
+  for(let r=0;r<rows;r++){for(let c=0;c<cols;c++){const x=c*cW,y=r*cH;const warpUp=weavePoint(cfg.weave,r,c)===1;
+    if(warpUp){const nx=-Math.sin(c*0.5)*0.6,ny=0.8,ld=Math.max(0,nx*lx+ny*ly);const br=Math.min(1,0.35+ld*0.5+warpSheen*Math.pow(Math.max(0,ld),10));const rgb=hexToRgb(warpCol).split(',').map(Number);ctx.fillStyle=`rgb(${Math.round(rgb[0]*br)},${Math.round(rgb[1]*br)},${Math.round(rgb[2]*br)})`;ctx.fillRect(x,y,cW+0.5,cH+0.5);
+      ctx.fillStyle=`rgba(0,0,0,0.18)`;ctx.fillRect(x,y,cW*0.18,cH);}
+    else{const nx=Math.sin(r*0.5)*0.6,ny=0.8,ld=Math.max(0,nx*lx+ny*ly);const br=Math.min(1,0.35+ld*0.5+weftSheen*Math.pow(Math.max(0,ld),10));const rgb=hexToRgb(typeof weftCol==='string'&&weftCol[0]==='#'?weftCol:fiberColor(cfg.weft.fiber)).split(',').map(Number);ctx.fillStyle=`rgb(${Math.round(rgb[0]*br*0.82)},${Math.round(rgb[1]*br*0.82)},${Math.round(rgb[2]*br*0.82)})`;ctx.fillRect(x,y,cW+0.5,cH+0.5);
+      ctx.fillStyle=`rgba(0,0,0,0.18)`;ctx.fillRect(x,y,cW,cH*0.18);}
+  }}
+  const vig=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.33,W/2,H/2,Math.min(W,H)*0.68);vig.addColorStop(0,'rgba(0,0,0,0)');vig.addColorStop(1,'rgba(0,0,0,0.4)');ctx.fillStyle=vig;ctx.fillRect(0,0,W,H);
+  const info=document.getElementById('ap-info');
+  if(info)info.innerHTML=[`${cfg.weaveInfo.n}`,`${cfg.epi}×${cfg.ppi}`,`${simData.stats.gsm} g/m²`,`drape ${simData.stats.drape}%`].map(t=>`<span style="background:var(--bg3);font-size:10px;padding:4px 8px;border-radius:5px">${t}</span>`).join('');
+}
+
+function renderAI(){
+  const p=document.getElementById('panel');
+  p.innerHTML=`<div class="ai-wrap"><div class="ai-messages" id="ai-msgs">${aiMessages.map(m=>`<div class="ai-msg ${m.role}">${m.content.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</div>`).join('')}</div>
+  <div style="flex-shrink:0"><div class="ai-suggestions">
+    <span class="ai-sug" onclick="triggerAI('Why am I getting broken warp ends and how do I fix it?')">Fix broken ends</span>
+    <span class="ai-sug" onclick="triggerAI('How do I eliminate reed marks in my fabric?')">Fix reed marks</span>
+    <span class="ai-sug" onclick="triggerAI('What EPI and reed should I use for this warp yarn?')">Sett &amp; reed advice</span>
+    <span class="ai-sug" onclick="triggerAI('Recommend a setup for a durable denim with good drape.')">Denim setup</span>
+  </div>
+  <div class="ai-input-row"><input type="text" id="ai-inp" placeholder="Ask about weave, sett, reed, tension, floats..." onkeydown="if(event.key==='Enter')sendAI()"><button onclick="injectCtx()" class="ai-ctx-btn">&#128203; Send setup</button><button onclick="sendAI()">&#10148; Send</button></div></div></div>`;
+  scrollAI();
+}
+function scrollAI(){setTimeout(()=>{const m=document.getElementById('ai-msgs');if(m)m.scrollTop=m.scrollHeight;},50);}
+function injectCtx(){if(!simData.cfg)return;const{cfg,risks,stats}=simData;const inp=document.getElementById('ai-inp');if(inp)inp.value=`Setup:\nWeave ${cfg.weaveInfo.n} (${cfg.weaveInfo.shafts} shafts), EPI ${cfg.epi}, PPI ${cfg.ppi}, reed ${cfg.reed} (${stats.endsPerDent} ends/dent)\nWarp tension ${cfg.warpTension}, beat-up ${cfg.beatUp}\nWarp ${cfg.warp.fiber} Ne${cfg.warp.ne}, weft ${cfg.weft.fiber} Ne${cfg.weft.ne}\nProps: ${stats.gsm}g/m², cover ${stats.cover}%, drape ${stats.drape}%, strength ${stats.strength}%, max float ${stats.floatLen}\nRisks: broken ends ${risks.broken_ends}%, broken picks ${risks.broken_picks}%, floats ${risks.floats}%, reed marks ${risks.reed_marks}%, selvage ${risks.selvage}%\n\nPlease analyze.`;}
+function triggerAI(msg){const inp=document.getElementById('ai-inp');if(inp)inp.value=msg;sendAI();}
+async function sendAI(){
+  const inp=document.getElementById('ai-inp');if(!inp)return;const msg=inp.value.trim();if(!msg||aiLoading)return;const apiKey=document.getElementById('api-key').value.trim();if(!apiKey){alert('Enter your Anthropic API key in the top bar.');return;}
+  inp.value='';aiMessages.push({role:'user',content:msg});aiLoading=true;renderAI();const cfg=simData.cfg;
+  const ctxStr=cfg?`\n\nCurrent setup: ${cfg.weaveInfo.n}, EPI ${cfg.epi}, PPI ${cfg.ppi}, reed ${cfg.reed}, warp ${cfg.warp.fiber} Ne${cfg.warp.ne}, weft ${cfg.weft.fiber} Ne${cfg.weft.ne}, warp tension ${cfg.warpTension}, beat-up ${cfg.beatUp}.`:'';
+  const msgEl=document.createElement('div');msgEl.className='ai-msg assistant loading';msgEl.textContent='Analyzing…';document.getElementById('ai-msgs').appendChild(msgEl);scrollAI();
+  try{const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1100,system:`You are a weaving and loom engineering specialist. Expert in weave structures (plain, twill, satin, basket, herringbone), weave drafts, sett (EPI/PPI), reed and sley, warp tension, beat-up, and weaving defects (broken ends/picks, reed marks, floats, selvage, tension streaks). Give precise, technical, actionable answers with specific values.${ctxStr}`,messages:aiMessages})});const data=await resp.json();aiMessages.push({role:'assistant',content:data.content?.[0]?.text||'Unable to get response.'});}catch(e){aiMessages.push({role:'assistant',content:'Error: '+e.message});}
+  aiLoading=false;renderAI();
+}
+
+function renderExport(){
+  const p=document.getElementById('panel');if(!simData.cfg){p.innerHTML='<div class="empty-state"><p>Run a simulation first.</p></div>';return;}
+  const{cfg,risks,stats}=simData;const date=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  const maxR=Math.max(...Object.values(risks));const status=maxR>60?'CRITICAL':maxR>35?'REVIEW REQUIRED':'APPROVED';const sc=maxR>60?'#c0392b':maxR>35?'#d68910':'#1e8449';
+  p.innerHTML=`<div class="export-actions"><div class="section-heading" style="margin-bottom:0">PDF report preview</div><button class="tb-btn success" onclick="printReport()">&#128438; Print / Save as PDF</button><button class="tb-btn" onclick="copyReport()">&#128203; Copy text</button></div>
+  <div class="export-preview" id="pdf-preview">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:14px;margin-bottom:18px"><div><div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#888;margin-bottom:4px">Weaving R&D Platform — Woven Fabric Report</div><h1>${cfg.weaveInfo.n} · ${cfg.epi}×${cfg.ppi}</h1><div style="font-size:11px;color:#666;margin-top:3px">${date}</div></div><div style="text-align:right"><div style="font-size:10px;color:#888;margin-bottom:4px">Status</div><div style="background:${sc}22;color:${sc};font-size:12px;font-weight:bold;padding:6px 14px;border-radius:5px;border:1px solid ${sc}44">${status}</div></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div><h2>Weave &amp; sett</h2><table>${[['Weave',cfg.weaveInfo.n],['Shafts',cfg.weaveInfo.shafts],['EPI (warp)',cfg.epi],['PPI (weft)',cfg.ppi],['Reed',cfg.reed+' dents/in'],['Ends per dent',stats.endsPerDent],['Warp tension',cfg.warpTension],['Beat-up',cfg.beatUp]].map(([l,v])=>`<tr><td style="color:#555;padding:3px 0">${l}</td><td>${v}</td></tr>`).join('')}</table>
+      <h2>Properties</h2><table>${[['Weight',stats.gsm+' g/m²'],['Cover factor',stats.cover+'%'],['Thickness',stats.thickness+' mm'],['Drape',stats.drape+'%'],['Strength',stats.strength+'%'],['Max float',stats.floatLen+' threads'],['Balance',stats.balance]].map(([l,v])=>`<tr><td style="color:#555;padding:3px 0">${l}</td><td>${v}</td></tr>`).join('')}</table></div>
+      <div><h2>Warp yarn</h2><table>${[['Fiber',cfg.warp.fiber],['Count',cfg.warp.ne+' Ne'],['Diameter',cfg.warp.diam+' mm'],['Tex',cfg.warp.tex],['Tenacity',cfg.warp.tenacity+' g/den']].map(([l,v])=>`<tr><td style="color:#555;padding:3px 0">${l}</td><td>${v}</td></tr>`).join('')}</table>
+      <h2>Weft yarn</h2><table>${[['Fiber',cfg.weft.fiber],['Count',cfg.weft.ne+' Ne'],['Diameter',cfg.weft.diam+' mm'],['Tex',cfg.weft.tex],['Tenacity',cfg.weft.tenacity+' g/den']].map(([l,v])=>`<tr><td style="color:#555;padding:3px 0">${l}</td><td>${v}</td></tr>`).join('')}</table></div>
+    </div>
+    <h2 style="margin-top:18px">Weave defect risk assessment</h2>
+    ${Object.entries(risks).map(([k,v])=>{const c=v>60?'#c0392b':v>35?'#d68910':'#1e8449';const l=v>60?'HIGH':v>35?'MEDIUM':'LOW';return`<div style="display:flex;align-items:center;gap:10px;margin-bottom:7px"><span style="font-size:11px;color:#444;width:170px;flex-shrink:0">${RLBLS[k]}</span><div style="flex:1;height:7px;background:#eee;border-radius:4px;overflow:hidden"><div style="width:${v}%;height:100%;background:${c}"></div></div><span style="font-size:10px;font-weight:bold;color:${c};width:60px;text-align:right">${l} — ${v}%</span></div>`;}).join('')}
+    <div style="margin-top:18px;padding:12px 14px;background:#f8f8f6;border-left:3px solid #aaa;font-size:11px;color:#555;line-height:1.7"><strong style="color:#333">Notes:</strong> Simulated parameters. Validate jamming sett, warp break rate on-loom, and float snagging in wear before bulk production. Confirm reed plan and ends-per-dent with the weaving master.</div>
+  </div>`;
+}
+function printReport(){const el=document.getElementById('pdf-preview');if(!el)return;const w=window.open('','_blank');w.document.write(`<!DOCTYPE html><html><head><title>Weave Report</title><style>body{font-family:Georgia,serif;margin:32px;color:#111}h1{font-size:22px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid #ddd;padding-bottom:4px;margin:16px 0 8px}table{width:100%;border-collapse:collapse;font-size:11px}td{padding:3px 0}td:last-child{text-align:right;font-weight:bold}@media print{body{margin:0}@page{margin:20mm}}</style></head><body>${el.outerHTML}<script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();}
+function copyReport(){if(!simData.cfg)return;const{cfg,risks,stats}=simData;const text=`WEAVING R&D REPORT\n${new Date().toLocaleDateString()}\n\nWEAVE: ${cfg.weaveInfo.n} (${cfg.weaveInfo.shafts} shafts)\nSETT: ${cfg.epi} EPI × ${cfg.ppi} PPI | Reed ${cfg.reed} (${stats.endsPerDent} ends/dent)\nTENSION: warp ${cfg.warpTension} | beat-up ${cfg.beatUp}\n\nWARP: ${cfg.warp.fiber} Ne${cfg.warp.ne} (Ø${cfg.warp.diam}mm)\nWEFT: ${cfg.weft.fiber} Ne${cfg.weft.ne} (Ø${cfg.weft.diam}mm)\n\nPROPS: ${stats.gsm}g/m² | cover ${stats.cover}% | drape ${stats.drape}% | strength ${stats.strength}% | max float ${stats.floatLen}\n\nRISKS:\n${Object.entries(risks).map(([k,v])=>`  ${RLBLS[k]}: ${v}% (${v>60?'HIGH':v>35?'MED':'LOW'})`).join('\n')}`;navigator.clipboard.writeText(text).then(()=>alert('Copied!')).catch(()=>alert('Copy failed — use Print.'));}
+
+// ── INIT ──
+onWeaveChange();
+applyPreset('shirting');
+
+</script>
+</body>
+</html>
